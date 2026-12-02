@@ -10,6 +10,7 @@ import type {
 } from '../core/model/types';
 import { convertFrameRate, frameConverter } from '../core/project/convert';
 import { createObject } from '../core/project/factory';
+import { cropSize, shiftSceneForCrop, type CropRect } from '../core/project/crop';
 import {
   findFreeStart,
   MAX_LAYERS,
@@ -296,6 +297,29 @@ export function jumpToEnd(): void {
 
 export function clampLayer(layer: number): number {
   return Math.max(1, Math.min(MAX_LAYERS, layer));
+}
+
+/**
+ * 画面の範囲を rect に変える（プレビュー上で決めた範囲で切り抜く）。
+ * 解像度を rect の大きさにし、今のシーンの中身を、範囲の中に見えていたものが同じ場所に見えるようにずらす。
+ * ほかのシーンは中心を基準に大きさだけ変わる。戻り値は、位置が式なのでずらせなかったオブジェクトの数
+ */
+export function cropProject(rect: CropRect): number {
+  const { sceneId } = getState();
+  const width = cropSize(rect.width);
+  const height = cropSize(rect.height);
+  const shift = { ...rect, cx: Math.round(rect.cx), cy: Math.round(rect.cy) };
+  let skipped = 0;
+  commit(t('画面の範囲の変更'), (draft) => {
+    draft.settings.width = width;
+    draft.settings.height = height;
+    for (const s of draft.scenes) {
+      s.width = width;
+      s.height = height;
+      if (s.id === sceneId) skipped = shiftSceneForCrop(s, shift);
+    }
+  });
+  return skipped;
 }
 
 export function updateProjectSettings(patch: {

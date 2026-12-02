@@ -15,8 +15,12 @@ import {
 import { useUi } from '../../state/ui';
 import { groupUntilPointerUp } from '../common/gesture';
 import { FULLSCREEN_ATTR } from './fullscreen';
+import { CropOverlay } from './CropOverlay';
 import { TransportBar } from './TransportBar';
 import { t } from '../../i18n';
+
+/** 画面の範囲を決めるときのプレビューの縮め具合（周りの余白に範囲を広げられるように） */
+const CROP_VIEW_SCALE = 0.6;
 
 interface Size {
   width: number;
@@ -70,6 +74,7 @@ export function PreviewPanel() {
   const quality = useEditor((s) => s.previewQuality);
   const [error, setError] = useState<string | null>(null);
   const guides = useUi((s) => s.previewGuides);
+  const crop = useUi((s) => s.crop);
   const lockedLayers = useEditor((s) =>
     currentScene(s)
       .layers.filter((l) => l.locked)
@@ -109,7 +114,9 @@ export function PreviewPanel() {
   }, []);
 
   const aspect = sceneW / sceneH;
-  const displayW = Math.max(1, Math.floor(Math.min(box.width, box.height * aspect)));
+  // 範囲を決めるときは、外側にも広げられるようプレビューを縮めて周りに余白を見せる
+  const fitScale = crop ? CROP_VIEW_SCALE : 1;
+  const displayW = Math.max(1, Math.floor(Math.min(box.width, box.height * aspect) * fitScale));
   const displayH = Math.max(1, Math.floor(displayW / aspect));
   const toScreen = (x: number, y: number) => [
     (x / sceneW + 0.5) * displayW,
@@ -208,7 +215,8 @@ export function PreviewPanel() {
     });
   };
 
-  const selectedItems = items.filter((i) => selection.includes(i.objectId));
+  // 画面の範囲を決めている間は、オブジェクトの選択の枠を出さない
+  const selectedItems = crop ? [] : items.filter((i) => selection.includes(i.objectId));
   const single = selection.length === 1 ? selectedItems[0] : undefined;
   const singleLocked =
     single !== undefined && lockedLayers.split(',').includes(String(single.layer));
@@ -336,6 +344,15 @@ export function PreviewPanel() {
               </svg>
             </div>
           </div>
+        )}
+        {crop && !error && box.width > 0 && (
+          <CropOverlay
+            sceneW={sceneW}
+            sceneH={sceneH}
+            scale={displayW / sceneW}
+            areaW={box.width}
+            areaH={box.height}
+          />
         )}
       </div>
       <TransportBar

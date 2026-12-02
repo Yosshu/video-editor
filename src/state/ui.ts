@@ -30,6 +30,8 @@ export interface UiState {
   snap: boolean;
   /** プレビューの補助表示 */
   previewGuides: { grid: boolean; safeArea: boolean };
+  /** プレビュー上で画面の範囲（解像度）を決めているところか */
+  crop: boolean;
 }
 
 export const useUi = create<UiState>(() => ({
@@ -38,6 +40,7 @@ export const useUi = create<UiState>(() => ({
   contextMenu: null,
   snap: true,
   previewGuides: { grid: false, safeArea: false },
+  crop: false,
 }));
 
 export function openDialog(dialog: DialogState): void {

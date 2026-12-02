@@ -3,7 +3,7 @@ import { updateProjectSettings } from '../../../app/actions';
 import { FPS_PRESETS, fpsValue } from '../../../core/model/time';
 import { RESOLUTION_PRESETS } from '../../../core/project/factory';
 import { useEditor } from '../../../state/store';
-import { closeDialog } from '../../../state/ui';
+import { closeDialog, useUi } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
 import { t } from '../../../i18n';
 
@@ -67,6 +67,12 @@ export function ProjectSettingsDialog() {
           id="ps-preset"
           value={`${width}x${height}`}
           onChange={(e) => {
+            if (e.target.value === 'free') {
+              // プレビュー上で範囲をドラッグして決める
+              closeDialog();
+              useUi.setState({ crop: true });
+              return;
+            }
             const [w, h] = e.target.value.split('x').map(Number);
             if (w && h) {
               setWidth(w);
@@ -82,6 +88,7 @@ export function ProjectSettingsDialog() {
           {!RESOLUTION_PRESETS.some((p) => p.width === width && p.height === height) && (
             <option value={`${width}x${height}`}>{t('カスタム')}</option>
           )}
+          <option value="free">{t('自由（プレビュー上で範囲を決める）')}</option>
         </select>
         <label htmlFor="ps-width">{t('幅 × 高さ')}</label>
         <div className="inline">

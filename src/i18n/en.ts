@@ -892,4 +892,14 @@ export const EN: Record<string, string> = {
   ドロップして読み込む: 'Drop to import',
   '同じレイヤーの次のオブジェクトの手前までの長さにしました。':
     'Shortened to end just before the next object on the same layer.',
+  画面の範囲の変更: 'Change frame area',
+  '自由（プレビュー上で範囲を決める）': 'Free (set the area on the preview)',
+  自由: 'Free',
+  '16:9（横長）': '16:9 (landscape)',
+  '9:16（縦型）': '9:16 (portrait)',
+  '1:1（正方形）': '1:1 (square)',
+  '位置を式で決めている {0} 個のオブジェクトはずらせませんでした。':
+    "{0} objects whose position is set by an expression couldn't be shifted.",
+  縦横比: 'Aspect ratio',
+  決定: 'OK',
 };
