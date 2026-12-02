@@ -108,7 +108,12 @@ class ObjectVideoReader {
     this.seeking = true;
     void (async () => {
       try {
-        const sample = await this.sink.getSample(Math.max(0, t));
+        let sample = await this.sink.getSample(Math.max(0, t));
+        // 最初のフレームが 0 秒ちょうどから始まらない動画（画面録画など）では、
+        // その前の時刻にフレームがないので、最初のフレームを表示する
+        if (!sample && !this.disposed) {
+          sample = await this.sink.getSample(await this.handle.videoTrack!.getFirstTimestamp());
+        }
         if (this.disposed) {
           sample?.close();
           return;
@@ -145,6 +150,8 @@ class ObjectVideoReader {
     while (this.queue.length > 0 && this.queue[0].timestamp <= t + 1e-4) {
       this.setCurrent(this.queue.shift()!);
     }
+    // 最初のフレームより前の時刻なら、最初のフレームを表示しておく
+    if (!this.current && this.queue.length > 0) this.setCurrent(this.queue.shift()!);
     this.pump();
   }
 

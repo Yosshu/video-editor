@@ -12,7 +12,13 @@ class ExactReader {
   private sink: VideoSampleSink;
   private iter: AsyncGenerator<VideoSample, void, unknown> | null = null;
   private next: VideoSample | null = null;
-  private current: { frame: VideoFrame; timestamp: number; version: number } | null = null;
+  /** early：最初のフレームより前の時刻のために、先に表示している最初のフレーム */
+  private current: {
+    frame: VideoFrame;
+    timestamp: number;
+    version: number;
+    early?: boolean;
+  } | null = null;
   private ended = false;
   private version = 0;
 
@@ -38,7 +44,11 @@ class ExactReader {
 
   async prepare(t: number): Promise<void> {
     const ahead = this.next?.timestamp ?? this.current?.timestamp ?? -Infinity;
-    if (!this.iter || (this.current && t < this.current.timestamp - 1e-4) || t > ahead + SEEK_GAP) {
+    if (
+      !this.iter ||
+      (this.current && !this.current.early && t < this.current.timestamp - 1e-4) ||
+      t > ahead + SEEK_GAP
+    ) {
       this.restart(t);
     }
     for (;;) {
@@ -53,6 +63,12 @@ class ExactReader {
         continue;
       }
       break;
+    }
+    // 最初のフレームが 0 秒ちょうどから始まらない動画では、それより前の時刻に最初のフレームを使う
+    if (!this.current && this.next) {
+      this.setCurrent(this.next);
+      this.next = null;
+      this.current!.early = true;
     }
   }
 
