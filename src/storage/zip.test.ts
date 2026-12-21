@@ -27,7 +27,7 @@ describe('ZIP の読み書き', () => {
     const big = new Uint8Array(300_000).map((_, i) => (i * 7) & 0xff);
     const zip = await build([
       ['mimetype', new TextEncoder().encode('application/x-vedpack')],
-      ['project.vedproj', new TextEncoder().encode('{"a":1}')],
+      ['project.vedp', new TextEncoder().encode('{"a":1}')],
       ['media/日本語.bin', new Blob([big])],
     ]);
     // mimetype は先頭のヘッダーの直後（30 + 8 バイト目）に置かれる
@@ -35,7 +35,7 @@ describe('ZIP の読み書き', () => {
     expect(head).toBe('application/x-vedpack');
 
     const entries = await readZipEntries(zip);
-    expect(entries.map((e) => e.name)).toEqual(['mimetype', 'project.vedproj', 'media/日本語.bin']);
+    expect(entries.map((e) => e.name)).toEqual(['mimetype', 'project.vedp', 'media/日本語.bin']);
     expect(entries[2].size).toBe(300_000);
     const media = new Uint8Array(await (await zipEntryBlob(zip, entries[2])).arrayBuffer());
     expect(media).toEqual(big);

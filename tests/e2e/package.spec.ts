@@ -25,7 +25,7 @@ test('素材ごと保存したパッケージを開くと、素材を指定し�
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '素材ごと保存' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('pack-test.vedpack');
+  expect(file.suggestedFilename()).toBe('pack-test.vedz');
   const path = await file.path();
   const data = await readFile(path);
   // 先頭は ZIP、最初のファイルは mimetype
@@ -43,7 +43,7 @@ test('素材ごと保存したパッケージを開くと、素材を指定し�
   // ダウンロードした一時ファイルには拡張子がないので、名前を付けて渡す
   await (
     await open
-  ).setFiles({ name: 'pack-test.vedpack', mimeType: 'application/zip', buffer: data });
+  ).setFiles({ name: 'pack-test.vedz', mimeType: 'application/zip', buffer: data });
   await expect(page.locator('.asset-item')).toHaveCount(2);
   await expect(timelineObjects(page)).toHaveCount(1);
   await expect(page.getByRole('dialog')).toHaveCount(0);

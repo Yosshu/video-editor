@@ -29,14 +29,14 @@ export function detectAssetKind(file: { name: string; type: string }): AssetKind
   return null;
 }
 
-/** 編集ファイル（.vedproj）または素材同梱パッケージ（.vedpack） */
+/** 編集ファイル（.vedp）または素材同梱パッケージ（.vedz） */
 export function isProjectFileName(name: string): boolean {
   const ext = extensionOf(name);
-  return ext === 'vedproj' || ext === 'vedpack';
+  return ext === 'vedp' || ext === 'vedz';
 }
 
 export function isPackageFileName(name: string): boolean {
-  return extensionOf(name) === 'vedpack';
+  return extensionOf(name) === 'vedz';
 }
 
 export const MEDIA_ACCEPT = [...VIDEO_EXT, ...AUDIO_EXT, ...IMAGE_EXT, ...LUT_EXT]

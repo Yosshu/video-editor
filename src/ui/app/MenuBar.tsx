@@ -37,9 +37,7 @@ export function MenuBar() {
         <button
           type="button"
           onClick={() => void savePackage()}
-          title={t(
-            '素材ファイルも 1 つにまとめて保存します（.vedpack）。別の PC へ持っていくとき用',
-          )}
+          title={t('素材ファイルも 1 つにまとめて保存します（.vedz）。別の PC へ持っていくとき用')}
         >
           {t('素材ごと保存')}
         </button>

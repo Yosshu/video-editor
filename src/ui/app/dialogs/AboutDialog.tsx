@@ -31,7 +31,7 @@ export function AboutDialog() {
         <li>
           {t('タイムラインの空いている場所を右クリックすると、テキストや図形を追加できます。')}
         </li>
-        <li>{t('編集ファイル（.vedproj）を画面にドロップすると、続きから編集できます。')}</li>
+        <li>{t('編集ファイル（.vedp）を画面にドロップすると、続きから編集できます。')}</li>
       </ul>
       <p>
         <button type="button" onClick={() => openDialog({ type: 'shortcuts' })}>
@@ -40,7 +40,7 @@ export function AboutDialog() {
       </p>
       <p className="hint">
         {t(
-          'アプリとしてインストールすると、ネットにつながっていなくても使え、編集ファイル（.vedproj・.vedpack）をダブルクリックで開けるようになります（対応ブラウザのみ）。',
+          'アプリとしてインストールすると、ネットにつながっていなくても使え、編集ファイル（.vedp・.vedz）をダブルクリックで開けるようになります（対応ブラウザのみ）。',
         )}
       </p>
       {canInstall && (

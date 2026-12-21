@@ -1,4 +1,4 @@
-import { PROJECT_EXTENSION } from '../core/project/factory';
+import { stripProjectExtension } from '../core/project/factory';
 import { downloadBlob, isAbortError } from '../storage/download';
 import { getState } from '../state/store';
 
@@ -9,7 +9,7 @@ export type SaveTarget =
 /** 書き出すファイルの名前の候補（編集ファイル名をもとにする） */
 export function baseName(): string {
   const name = getState().fileName;
-  return name ? name.replace(new RegExp(`\\${PROJECT_EXTENSION}$`), '') : 'video';
+  return name ? stripProjectExtension(name) : 'video';
 }
 
 /**

@@ -3,6 +3,7 @@ import {
   PACKAGE_EXTENSION,
   PACKAGE_MIMETYPE,
   PROJECT_EXTENSION,
+  stripProjectExtension,
 } from '../core/project/factory';
 import { parseProject, ProjectFileError, serializeProject } from '../core/project/serialize';
 import type { Project, ProjectSettings } from '../core/model/types';
@@ -30,6 +31,9 @@ const AUTOSAVE_DELAY_MS = 1500;
 
 /** 上書き保存先（File System Access API が使える場合） */
 let currentHandle: FileSystemFileHandle | null = null;
+
+/** パッケージの中の編集ファイルの名前 */
+const PACKAGE_PROJECT_ENTRY = `project${PROJECT_EXTENSION}`;
 
 const FILE_TYPES: FilePickerAcceptType[] = [
   { description: '編集ファイル', accept: { 'application/json': [PROJECT_EXTENSION] } },
@@ -232,7 +236,7 @@ function packagedMediaName(assetId: string, fileName: string): string {
 }
 
 /**
- * 素材ごと 1 つのファイル（.vedpack、中身は無圧縮の ZIP）に保存する。
+ * 素材ごと 1 つのファイル（.vedz、中身は無圧縮の ZIP）に保存する。
  * 別の PC やブラウザへ持っていくとき用。素材は書き込みながら読むので、大きな素材もメモリにためない。
  */
 export async function savePackage(): Promise<boolean> {
@@ -249,7 +253,7 @@ export async function savePackage(): Promise<boolean> {
     );
     return false;
   }
-  const base = (getState().fileName ?? 'project').replace(/\.(vedproj|vedpack)$/, '');
+  const base = stripProjectExtension(getState().fileName ?? 'project');
   let sink: ZipSink;
   let finish: () => Promise<void>;
   try {
@@ -296,7 +300,7 @@ export async function savePackage(): Promise<boolean> {
     const encoder = new TextEncoder();
     // 先頭に無圧縮の mimetype を置き、ファイルの種類を判別しやすくする
     await zip.add('mimetype', encoder.encode(PACKAGE_MIMETYPE));
-    await zip.add('project.vedproj', encoder.encode(serializeProject(project)));
+    await zip.add(PACKAGE_PROJECT_ENTRY, encoder.encode(serializeProject(project)));
     for (const asset of project.assets) {
       const file = assetRegistry.getFile(asset.id)!;
       const before = done;
@@ -328,7 +332,7 @@ export async function savePackage(): Promise<boolean> {
 export async function openPackageFile(file: File, handle?: FileSystemFileHandle): Promise<void> {
   try {
     const entries = await readZipEntries(file);
-    const projectEntry = entries.find((e) => e.name === 'project.vedproj');
+    const projectEntry = entries.find((e) => e.name === PACKAGE_PROJECT_ENTRY);
     if (!projectEntry)
       throw new ProjectFileError(t('素材同梱パッケージの中に編集ファイルがありません。'));
     const { project, warnings } = parseProject(
@@ -336,7 +340,7 @@ export async function openPackageFile(file: File, handle?: FileSystemFileHandle)
     );
     currentHandle = null;
     assetRegistry.clear();
-    replaceProject(project, file.name.replace(/\.vedpack$/i, PROJECT_EXTENSION));
+    replaceProject(project, `${stripProjectExtension(file.name)}${PROJECT_EXTENSION}`);
     confirmCustomShaders(project);
     for (const w of warnings) notify(w);
     for (const asset of project.assets) {
@@ -367,7 +371,7 @@ export async function openPackageFile(file: File, handle?: FileSystemFileHandle)
     // パッケージに入っていなかった素材は、いつもの方法で探す
     const missing = await restoreAssets(getState().project);
     if (missing.length > 0) openDialog({ type: 'missingAssets' });
-    // 保存すると編集ファイル（.vedproj）になるので、変更ありとして扱う
+    // 保存すると編集ファイル（.vedp）になるので、変更ありとして扱う
     useEditor.setState({ dirty: true });
     notify(t('「{0}」を開きました。', file.name));
   } catch (e) {

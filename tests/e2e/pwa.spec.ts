@@ -6,7 +6,7 @@ test('マニフェストがあり、一度開けばオフラインでも起動�
   expect(manifestHref).toBe('./manifest.webmanifest');
   const manifest = await (await page.request.get('manifest.webmanifest')).json();
   expect(manifest.display).toBe('standalone');
-  expect(manifest.file_handlers[0].accept['application/x-vedpack']).toEqual(['.vedpack']);
+  expect(manifest.file_handlers[0].accept['application/x-vedpack']).toEqual(['.vedz']);
   expect(manifest.icons.some((i: { sizes: string }) => i.sizes === '512x512')).toBe(true);
 
   // Service Worker が準備できるまで待ち、制御下に入るよう読み込み直す

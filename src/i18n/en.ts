@@ -439,8 +439,8 @@ export const EN: Record<string, string> = {
   開く: 'Open',
   保存: 'Save',
   名前を付けて保存: 'Save as',
-  '素材ファイルも 1 つにまとめて保存します（.vedpack）。別の PC へ持っていくとき用':
-    'Saves the media files together in one file (.vedpack), for moving to another PC',
+  '素材ファイルも 1 つにまとめて保存します（.vedz）。別の PC へ持っていくとき用':
+    'Saves the media files together in one file (.vedz), for moving to another PC',
   素材ごと保存: 'Save with media',
   '元に戻す：{0}（Ctrl+Z）': 'Undo: {0} (Ctrl+Z)',
   元に戻す: 'Undo',
@@ -466,11 +466,11 @@ export const EN: Record<string, string> = {
     'Drag and drop media (video, images, audio) onto the timeline or the media panel to add it.',
   'タイムラインの空いている場所を右クリックすると、テキストや図形を追加できます。':
     'Right-click an empty spot on the timeline to add text, shapes, and more.',
-  '編集ファイル（.vedproj）を画面にドロップすると、続きから編集できます。':
-    'Drop a project file (.vedproj) onto the window to continue editing.',
+  '編集ファイル（.vedp）を画面にドロップすると、続きから編集できます。':
+    'Drop a project file (.vedp) onto the window to continue editing.',
   'キーボードショートカットの一覧と変更…': 'Keyboard shortcuts…',
-  'アプリとしてインストールすると、ネットにつながっていなくても使え、編集ファイル（.vedproj・.vedpack）をダブルクリックで開けるようになります（対応ブラウザのみ）。':
-    'Installing it as an app lets you use it offline and open project files (.vedproj, .vedpack) by double-clicking (supported browsers only).',
+  'アプリとしてインストールすると、ネットにつながっていなくても使え、編集ファイル（.vedp・.vedz）をダブルクリックで開けるようになります（対応ブラウザのみ）。':
+    'Installing it as an app lets you use it offline and open project files (.vedp, .vedz) by double-clicking (supported browsers only).',
   アプリとしてインストール: 'Install as app',
   'BPM グリッド': 'BPM grid',
   グリッドを削除: 'Delete grid',

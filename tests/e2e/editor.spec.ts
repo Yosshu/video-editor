@@ -47,7 +47,7 @@ test('編集ファイルを保存して開き直すと同じ状態に戻る', as
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: '保存', exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('e2e-project.vedproj');
+  expect(download.suggestedFilename()).toBe('e2e-project.vedp');
   const path = await download.path();
   const json = JSON.parse(await readFile(path, 'utf-8'));
   expect(json.format).toBe('vedproj');
@@ -64,13 +64,13 @@ test('編集ファイルを保存して開き直すと同じ状態に戻る', as
   const chooser = await chooserPromise;
   // パスに日本語（テスト名）を含むと選択できないため、内容を直接渡す
   await chooser.setFiles({
-    name: 'e2e-project.vedproj',
+    name: 'e2e-project.vedp',
     mimeType: 'application/json',
     buffer: await readFile(path),
   });
   await expect(timelineObjects(page)).toHaveCount(2);
   await expect(page.locator('.tl-object', { hasText: '保存テスト' })).toBeVisible();
-  await expect(page.locator('.file-name')).toHaveText('e2e-project.vedproj');
+  await expect(page.locator('.file-name')).toHaveText('e2e-project.vedp');
 });
 
 test('ページを再読み込みすると自動保存から復元できる', async ({ page }) => {

@@ -4,9 +4,14 @@ import { t } from '../../i18n';
 
 export const FORMAT_ID = 'vedproj';
 export const FORMAT_VERSION = 1;
-export const PROJECT_EXTENSION = '.vedproj';
+export const PROJECT_EXTENSION = '.vedp';
 /** 素材同梱パッケージ（ZIP）の拡張子と、先頭の mimetype に書く値 */
-export const PACKAGE_EXTENSION = '.vedpack';
+export const PACKAGE_EXTENSION = '.vedz';
+
+/** 編集ファイル・パッケージの拡張子を除いたファイル名 */
+export function stripProjectExtension(name: string): string {
+  return name.replace(/\.(vedp|vedz)$/i, '');
+}
 export const PACKAGE_MIMETYPE = 'application/x-vedpack';
 
 export const DEFAULT_SETTINGS: ProjectSettings = {

@@ -66,7 +66,7 @@ test('自作のシェーダーを使い、開いたファイルのシェーダ�
   await page.getByRole('button', { name: '開く' }).click();
   await (
     await chooser
-  ).setFiles({ name: 'shader.vedproj', mimeType: 'application/json', buffer: data });
+  ).setFiles({ name: 'shader.vedp', mimeType: 'application/json', buffer: data });
   await page.locator('.tl-object').first().click();
   await seekRuler(page, 41);
   await expect.poll(async () => near(await previewPixel(page, 0.5, 0.5), BLUE)).toBe(true);
