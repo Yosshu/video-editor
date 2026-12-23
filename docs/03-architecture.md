@@ -321,3 +321,4 @@ defineEffect({
 - **PWA**：`manifest.webmanifest` と Service Worker（`scripts/sw-template.js` をもとにビルド時に生成し、ビルドしたファイルの一覧とキャッシュ名を埋め込む）。ページはネットワークを優先し、つながらなければ保存したものを使う。新しいバージョンがあれば画面に「更新する」を表示する。インストールすると `.vedp`・`.vedz` を関連付け、ダブルクリックで開ける（File Handling API、`launchQueue`）。
 - **多言語**：画面の文言は日本語で書き、`t('日本語', …)` で表示の言語に合わせて英語の辞書（`src/i18n/en.ts`、日本語の文言がキー）から引く。オブジェクトやエフェクトの定義に書いた名前も表示するときに訳す。辞書の抜けは単体テストで検出する（ソースの `t()` の呼び出しと定義の名前を走査する）。
 - **配色**：CSS 変数で色を定義し、`data-theme` 属性でダーク・ライトを切り替える。
+- **アイコン**：フィルムのコマを一番上に、3 枚の板を重ねた絵（レイヤーを重ねる編集方式を表す）。元の絵は [assets/app-icon.svg](assets/app-icon.svg) で、`foreground` が大きい表示用、`foreground-small` が 32px 以下の表示用。配信するのはここから書き出した `public/favicon.svg`・`public/favicon.ico` と `public/icons/` の PNG。

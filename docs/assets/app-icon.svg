@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <g id="background">
+    <rect x="-176" y="-176" width="864" height="864" fill="#4f8cff"/>
+  </g>
+  <g id="foreground">
+    <!-- 下の 2 枚。厚みは同じ形を少し下に置いた濃い色 -->
+    <g transform="matrix(1 .56 -1 .56 256 252)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 249)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 246)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 243)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 240)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 237)"><rect width="196" height="196" rx="20" fill="#c94a34"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 234)"><rect width="196" height="196" rx="20" fill="#ff7a5c"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 174)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 171)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 168)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 165)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 162)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 159)"><rect width="196" height="196" rx="20" fill="#d98a24"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 156)"><rect width="196" height="196" rx="20" fill="#ffb84f"/></g>
+    <!-- 上の 1 枚はフィルムのコマ -->
+    <g transform="matrix(1 .56 -1 .56 256 96)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 93)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 90)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 87)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 84)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 81)"><rect width="196" height="196" rx="20" fill="#0f1930"/></g>
+    <g transform="matrix(1 .56 -1 .56 256 78)">
+      <rect width="196" height="196" rx="20" fill="#1b2a4d"/>
+      <rect x="18" y="16" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="63" y="16" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="109" y="16" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="154" y="16" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="18" y="156" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="63" y="156" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="109" y="156" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="154" y="156" width="24" height="24" rx="5" fill="#fff4dc"/>
+      <rect x="18" y="56" width="160" height="84" rx="10" fill="#fff4dc"/>
+    </g>
+  </g>
+  <g id="foreground-small" display="none">
+    <path d="M256 224L496 352L256 480L16 352z" fill="#ff7a5c"/>
+    <path d="M256 128L496 256L256 384L16 256z" fill="#ffb84f"/>
+    <path d="M256 32L496 160L256 288L16 160z" fill="#1b2a4d"/>
+    <path d="M256 80L416 160L256 240L96 160z" fill="#fff4dc"/>
+  </g>
+</svg>
