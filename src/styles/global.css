@@ -1008,33 +1008,28 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
-/* 素材の確認。編集中のプレビューと見分けられるよう、見出しに色の付いた札を出す */
+/* 素材の確認。見出しはほかのダイアログと同じ文字だけにする（色で囲むとボタンに見えるため） */
 .asset-preview-heading {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
+  gap: 12px;
 }
-.asset-preview-heading h2 {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.asset-preview-heading h2,
+.asset-preview-heading .dim {
+  flex: none;
 }
 .asset-preview-heading .dim {
   font-size: 12px;
-  white-space: nowrap;
 }
-.asset-preview-tag {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--accent-strong);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
+.asset-preview-name {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .asset-preview {
   /* 映像を端まで広げる（ダイアログの余白を打ち消す） */

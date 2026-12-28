@@ -32,8 +32,10 @@ export function AssetPreviewDialog({ assetId }: { assetId: string }) {
       title={t('素材の確認：{0}', asset.name)}
       heading={
         <div className="asset-preview-heading">
-          <span className="asset-preview-tag">{t('素材の確認')}</span>
-          <h2 title={asset.name}>{asset.name}</h2>
+          <h2>{t('素材の確認')}</h2>
+          <span className="asset-preview-name" title={asset.name}>
+            {asset.name}
+          </span>
           <span className="dim">{describeAsset(asset, true)}</span>
         </div>
       }
