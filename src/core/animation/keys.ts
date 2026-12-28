@@ -6,7 +6,7 @@ import type {
   ParamValue,
   TimelineObject,
 } from '../model/types';
-import { isAnimated, keysValueAt, normalizeKeys } from './interpolate';
+import { isAnimated, isExpression, keysValueAt, normalizeKeys } from './interpolate';
 
 /** 数値パラメータの現在値（固定値・アニメーションのどちらでも） */
 function numberAt(value: ParamValue | undefined, t: number, fallback: number): number {
@@ -32,6 +32,17 @@ export function setValueAt(value: ParamValue | undefined, t: number, v: number):
     keys.push({ t, v, ...(prev?.ease !== undefined ? { ease: prev.ease } : {}) });
   }
   return { keys: normalizeKeys(keys) };
+}
+
+/** 値全体を d だけずらす（キーフレームもすべて）。式はずらせないので null */
+export function shiftedValue(
+  value: ParamValue | undefined,
+  d: number,
+  fallback: number,
+): ParamValue | null {
+  if (isExpression(value)) return null;
+  if (isAnimated(value)) return { ...value, keys: value.keys.map((k) => ({ ...k, v: k.v + d })) };
+  return (typeof value === 'number' ? value : fallback) + d;
 }
 
 /** 時刻 t にキーを追加する（固定値ならアニメーションに切り替える） */

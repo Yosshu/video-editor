@@ -608,8 +608,8 @@ export const EN: Record<string, string> = {
   'Ctrl + ホイール': 'Ctrl + wheel',
   タイムラインの拡大縮小: 'Zoom the timeline',
   'Shift + ドラッグ（プレビュー）': 'Shift + drag (preview)',
-  '移動を水平・垂直に限定／回転は 15° 刻み、拡大率は 10% 刻み':
-    'Constrain moves to horizontal/vertical; rotate in 15° steps and scale in 10% steps',
+  '移動を水平・垂直に限定／回転は 15° 刻み、大きさは 10 刻み':
+    'Constrain moves to horizontal/vertical; rotate in 15° steps and resize in steps of 10',
   'テンキー +': 'Numpad +',
   'テンキー -': 'Numpad -',
   'テンキー ': 'Numpad ',
@@ -917,4 +917,15 @@ export const EN: Record<string, string> = {
   素材を確認: 'Preview media',
   '「{0}」を確認': 'Preview "{0}"',
   '「{0}」をタイムラインに追加': 'Add "{0}" to timeline',
+  大きさの変更: 'Resize',
+  トリミング: 'Trim',
+  横の倍率: 'Width scale',
+  縦の倍率: 'Height scale',
+  'Alt + つまみをドラッグ（プレビュー）': 'Alt + drag a handle (preview)',
+  中心を動かさずに大きさを変える: 'Resize around the center',
+  'Ctrl（⌘）+ つまみをドラッグ（プレビュー）': 'Ctrl (⌘) + drag a handle (preview)',
+  '動画・画像をトリミング': 'Trim a video or image',
+  'プレビュー上で、残す範囲を決めます': 'Choose the area to keep in the preview',
+  '枠をドラッグして、残す範囲を決めます': 'Drag the frame to choose the area to keep',
+  リセット: 'Reset',
 };

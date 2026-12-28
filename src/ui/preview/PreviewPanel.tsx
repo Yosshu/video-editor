@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { localFrameOf, setParamAtPlayhead } from '../../app/animationActions';
+import { startHandleDrag } from '../../app/transformActions';
 import { valueAt } from '../../core/animation/interpolate';
+import { canTrim } from '../../core/objects/definitions';
+import { handleCursor, type HandleDir } from '../../core/objects/geometry';
 import type { ComposedItem } from '../../engine/compose';
 import { PreviewEngine } from '../../engine/preview/PreviewEngine';
 import { getPreviewMedia } from '../../engine/preview/previewMediaInstance';
@@ -16,11 +19,17 @@ import { useUi } from '../../state/ui';
 import { groupUntilPointerUp } from '../common/gesture';
 import { FULLSCREEN_ATTR } from './fullscreen';
 import { CropOverlay } from './CropOverlay';
+import { HANDLE_DIRS, handleName } from './handles';
+import { TrimFrame, TrimToolbar } from './TrimFrame';
 import { TransportBar } from './TransportBar';
 import { t } from '../../i18n';
 
 /** 画面の範囲を決めるときのプレビューの縮め具合（周りの余白に範囲を広げられるように） */
 const CROP_VIEW_SCALE = 0.6;
+/** トリミング中に、上の操作の表示とつまみのために空ける余白（px） */
+const TRIM_MARGIN = 52;
+/** 辺がこれより短いと、中央のつまみは角と重なるので出さない（px） */
+const MIN_EDGE = 40;
 
 interface Size {
   width: number;
@@ -75,6 +84,8 @@ export function PreviewPanel() {
   const [error, setError] = useState<string | null>(null);
   const guides = useUi((s) => s.previewGuides);
   const crop = useUi((s) => s.crop);
+  const trim = useUi((s) => s.trim);
+  const playing = useEditor((s) => s.playing);
   const lockedLayers = useEditor((s) =>
     currentScene(s)
       .layers.filter((l) => l.locked)
@@ -116,7 +127,11 @@ export function PreviewPanel() {
   const aspect = sceneW / sceneH;
   // 範囲を決めるときは、外側にも広げられるようプレビューを縮めて周りに余白を見せる
   const fitScale = crop ? CROP_VIEW_SCALE : 1;
-  const displayW = Math.max(1, Math.floor(Math.min(box.width, box.height * aspect) * fitScale));
+  const margin = trim && !trim.momentary ? TRIM_MARGIN * 2 : 0;
+  const displayW = Math.max(
+    1,
+    Math.floor(Math.min(box.width - margin, (box.height - margin) * aspect) * fitScale),
+  );
   const displayH = Math.max(1, Math.floor(displayW / aspect));
   const toScreen = (x: number, y: number) => [
     (x / sceneW + 0.5) * displayW,
@@ -124,13 +139,19 @@ export function PreviewPanel() {
   ];
 
   /** ドラッグ操作の共通処理（ドラッグ全体を 1 つの操作として履歴に残す） */
-  const track = (target: Element, pointerId: number, onMove: (ev: PointerEvent) => void) => {
+  const track = (
+    target: Element,
+    pointerId: number,
+    onMove: (ev: PointerEvent) => void,
+    onEnd?: () => void,
+  ) => {
     target.setPointerCapture(pointerId);
     groupUntilPointerUp();
     const up = () => {
       target.removeEventListener('pointermove', onMove as EventListener);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
+      onEnd?.();
     };
     target.addEventListener('pointermove', onMove as EventListener);
     target.addEventListener('pointerup', up);
@@ -168,15 +189,36 @@ export function PreviewPanel() {
           setParamAtPlayhead(obj.id, 'rotation', Math.round(rot * 10) / 10);
         });
       } else {
-        const startDist = Math.max(1, Math.hypot(sx - cx, sy - cy));
-        const startScale = valueAt(obj.params.scale, local, 100);
-        track(e.currentTarget, e.pointerId, (ev) => {
-          const [mx, my] = toScene(ev.clientX, ev.clientY);
-          let scale = (startScale * Math.hypot(mx - cx, my - cy)) / startDist;
-          if (ev.shiftKey) scale = Math.round(scale / 10) * 10;
-          setParamAtPlayhead(obj.id, 'scale', Math.max(0, Math.round(scale * 10) / 10));
-        });
+        const dir = {
+          hx: Number(handle.dataset.hx ?? 0),
+          hy: Number(handle.dataset.hy ?? 0),
+        } as HandleDir;
+        const drag = startHandleDrag(item, dir);
+        if (!drag) return;
+        const kind = handle.dataset.handle;
+        // Ctrl（⌘）を押しながらなら、その場でトリミングする
+        const momentary = kind === 'size' && (e.ctrlKey || e.metaKey) && canTrim(obj.type);
+        if (momentary) useUi.setState({ trim: { objectId: obj.id, momentary: true } });
+        track(
+          e.currentTarget,
+          e.pointerId,
+          (ev) => {
+            const [mx, my] = toScene(ev.clientX, ev.clientY);
+            if (kind === 'trim-pan') drag.pan(mx - sx, my - sy);
+            else if (kind === 'trim' || momentary) drag.trim(mx - sx, my - sy);
+            else drag.resize(mx - sx, my - sy, { step: ev.shiftKey, fromCenter: ev.altKey });
+          },
+          () => {
+            if (momentary) useUi.setState({ trim: null });
+          },
+        );
       }
+      return;
+    }
+
+    // トリミング中に枠の外を押したら、トリミングを終える
+    if (trim) {
+      useUi.setState({ trim: null });
       return;
     }
 
@@ -220,7 +262,49 @@ export function PreviewPanel() {
   const single = selection.length === 1 ? selectedItems[0] : undefined;
   const singleLocked =
     single !== undefined && lockedLayers.split(',').includes(String(single.layer));
+  const trimming = trim && single?.objectId === trim.objectId ? single : undefined;
   const singleCorners = single ? corners(single).map(([x, y]) => toScreen(x, y)) : [];
+
+  // ほかの操作（選択の変更・再生・削除など）を始めたら、トリミングを終える
+  const trimId = trim?.objectId;
+  const trimValid = selection.length === 1 && selection[0] === trimId && !playing && !crop;
+  useEffect(() => {
+    if (trimId !== undefined && !trimValid) useUi.setState({ trim: null });
+  }, [trimId, trimValid]);
+  // Enter・Esc で終える
+  useEffect(() => {
+    if (trimId === undefined) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      if (e.key === 'Enter' && (e.target as Element).closest('input, textarea, select, button')) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      useUi.setState({ trim: null });
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [trimId]);
+
+  /** 角と、上下左右の中央のつまみの位置。短い辺の中央は、角と重なるので出さない */
+  const sizeHandles = (item: ComposedItem, pts: number[][]) => {
+    const width = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
+    const height = Math.hypot(pts[3][0] - pts[0][0], pts[3][1] - pts[0][1]);
+    return HANDLE_DIRS.filter(
+      ({ hx, hy }) =>
+        (hx !== 0 && hy !== 0) ||
+        (hx === 0 && width >= MIN_EDGE) ||
+        (hy === 0 && height >= MIN_EDGE),
+    ).map((dir) => {
+      // pts は左上から時計回り。向きに応じて 4 つの角を混ぜる
+      const u = (dir.hx + 1) / 2;
+      const v = (dir.hy + 1) / 2;
+      const mix = (i: number) =>
+        pts[0][i] + (pts[1][i] - pts[0][i]) * u + (pts[3][i] - pts[0][i]) * v;
+      return { dir, x: mix(0), y: mix(1), cursor: handleCursor(dir, item.draw.rotation) };
+    });
+  };
 
   /** 回転ハンドルの位置（上辺の中央から外側へ少し離す） */
   const rotateKnob = (item: ComposedItem, pts: number[][]): [number, number] => {
@@ -299,7 +383,7 @@ export function PreviewPanel() {
                     />
                   </g>
                 )}
-                {selectedItems.map((i) => (
+                {(trimming ? [] : selectedItems).map((i) => (
                   <polygon
                     key={i.objectId}
                     className="selection-outline"
@@ -308,7 +392,10 @@ export function PreviewPanel() {
                       .join(' ')}
                   />
                 ))}
-                {single && !singleLocked && (
+                {trimming && !singleLocked && (
+                  <TrimFrame item={trimming} toScreen={toScreen} scale={displayW / sceneW} />
+                )}
+                {single && !singleLocked && !trimming && (
                   <g className="handles">
                     <line
                       className="rotate-arm"
@@ -317,20 +404,22 @@ export function PreviewPanel() {
                       x2={rotateKnob(single, singleCorners)[0]}
                       y2={rotateKnob(single, singleCorners)[1]}
                     />
-                    {singleCorners.map(([px, py], i) => {
-                      return (
-                        <rect
-                          key={i}
-                          className="handle scale-handle"
-                          data-handle="scale"
-                          data-object-id={single.objectId}
-                          x={px - 5}
-                          y={py - 5}
-                          width={10}
-                          height={10}
-                        />
-                      );
-                    })}
+                    {sizeHandles(single, singleCorners).map(({ dir, x, y, cursor }) => (
+                      <rect
+                        key={handleName(dir)}
+                        className="handle"
+                        data-handle="size"
+                        data-hx={dir.hx}
+                        data-hy={dir.hy}
+                        data-object-id={single.objectId}
+                        data-testid={`size-handle-${handleName(dir)}`}
+                        style={{ cursor }}
+                        x={x - 5}
+                        y={y - 5}
+                        width={10}
+                        height={10}
+                      />
+                    ))}
                     <circle
                       className="handle rotate-handle"
                       data-handle="rotate"
@@ -345,6 +434,7 @@ export function PreviewPanel() {
             </div>
           </div>
         )}
+        {trim && !trim.momentary && <TrimToolbar objectId={trim.objectId} />}
         {crop && !error && box.width > 0 && (
           <CropOverlay
             sceneW={sceneW}

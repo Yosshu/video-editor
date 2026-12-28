@@ -1,5 +1,5 @@
-import { isAnimated, isExpression } from '../animation/interpolate';
-import type { ParamValue, Scene, TimelineObject } from '../model/types';
+import { shiftedValue } from '../animation/keys';
+import type { Scene, TimelineObject } from '../model/types';
 import { findParamDef } from '../objects/definitions';
 import { rangesOverlap } from '../timeline/ops';
 
@@ -28,15 +28,10 @@ function covers(control: TimelineObject, obj: TimelineObject): boolean {
 
 /** 値を d だけずらす（式はずらせないので false を返す） */
 function shiftValue(obj: TimelineObject, id: string, d: number): boolean {
-  const value: ParamValue | undefined = obj.params[id];
-  if (isExpression(value)) return false;
-  if (isAnimated(value)) {
-    obj.params[id] = { ...value, keys: value.keys.map((k) => ({ ...k, v: k.v + d })) };
-    return true;
-  }
   const def = findParamDef(obj.type, id);
-  const base = typeof value === 'number' ? value : def?.kind === 'number' ? def.default : 0;
-  obj.params[id] = base + d;
+  const next = shiftedValue(obj.params[id], d, def?.kind === 'number' ? def.default : 0);
+  if (next === null) return false;
+  obj.params[id] = next;
   return true;
 }
 

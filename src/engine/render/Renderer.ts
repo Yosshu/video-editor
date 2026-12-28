@@ -58,6 +58,8 @@ export interface DrawItem {
   blend: BlendMode;
   /** 素材のテクスチャ座標の変換（動画の回転メタデータなど）。省略時は等倍 */
   uvMatrix?: Mat3;
+  /** トリミングする前の大きさとテクスチャ座標（width・height・uvMatrix はトリミングした後のもの） */
+  untrimmed?: { width: number; height: number; uvMatrix: Mat3 };
   /** オブジェクトに適用するエフェクト */
   effects?: ResolvedEffect[];
   /** エフェクトを処理する解像度（シーン 1px あたりのピクセル数） */

@@ -9,7 +9,12 @@ export async function disableFileSystemAccess(page: Page): Promise<void> {
   });
 }
 
-export async function addObjectAt(page: Page, label: string, x: number, y: number): Promise<void> {
+export async function addObjectAt(
+  page: Page,
+  label: string | RegExp,
+  x: number,
+  y: number,
+): Promise<void> {
   const box = (await page.getByTestId('timeline-tracks').boundingBox())!;
   await page.mouse.click(box.x + x, box.y + y, { button: 'right' });
   await page.getByRole('menuitem', { name: label }).click();

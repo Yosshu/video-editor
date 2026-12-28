@@ -3,6 +3,7 @@ import { fpsValue } from '../../core/model/time';
 import { Compositor, type ComposedItem, type MediaProvider } from '../compose';
 import { Renderer } from '../render/Renderer';
 import { currentScene, getState, useEditor } from '../../state/store';
+import { useUi } from '../../state/ui';
 import { assetRegistry } from '../media/registry';
 import { useCustomShaders } from '../effects/customShader';
 import { onPreviewFrameReady } from './previewMediaInstance';
@@ -57,6 +58,9 @@ export class PreviewEngine {
         ) {
           this.requestRender();
         }
+      }),
+      useUi.subscribe((state, prev) => {
+        if (state.trim !== prev.trim) this.requestRender();
       }),
       assetRegistry.onChange(() => this.requestRender()),
       onPreviewFrameReady(() => this.requestRender()),
@@ -124,7 +128,9 @@ export class PreviewEngine {
     const started = performance.now();
     const scale = this.scaleFor(state);
     this.renderer.setSize(scene.width, scene.height, scale);
-    const frame = this.compositor.compose(state.project, scene, state.playhead, this.media, scale);
+    const frame = this.compositor.compose(state.project, scene, state.playhead, this.media, scale, {
+      untrimId: useUi.getState().trim?.objectId,
+    });
     this.renderer.render(frame.ops, state.project.settings.backgroundColor);
     this.renderer.pruneTextures(frame.textureKeys);
     const cost = performance.now() - started;

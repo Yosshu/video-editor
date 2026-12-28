@@ -165,7 +165,7 @@
   - 音声：`equalizer`（イコライザー）`compressor`（コンプレッサー）`delay`（ディレイ・エコー）`reverb`（リバーブ）。音声・動画・シーンオブジェクトにかけられる
 - パラメータはオブジェクトの種類ごとに定義されている（`src/core/objects/definitions.ts`）。省略したパラメータは既定値とみなす（ファイルを小さく保ち、既定値の変更にも追従しやすくする）。
 - 主なパラメータ
-  - 配置：`x` `y`（px、画面中央が原点）、`scale`（%）、`rotation`（度）、`opacity`（%）、`flipH` `flipV`、`blend`（合成モード）、`clipUpper`（上のオブジェクトでクリッピング）
+  - 配置：`x` `y`（px、画面中央が原点）、`scale`（%）、`scaleX` `scaleY`（横・縦の倍率、%。`scale` にさらに掛ける）、`rotation`（度）、`opacity`（%）、`flipH` `flipV`、`blend`（合成モード）、`clipUpper`（上のオブジェクトでクリッピング）
   - 3D：`z`（奥行き、px）、`rotX` `rotY`（度）
   - 登場・退場：`enterType` `exitType`（`fade` `slideLeft` `zoom` `wipeLeft` `circle` など）、`enterDuration` `exitDuration`（秒）
   - フェード：`fadeIn` `fadeOut`（秒）
@@ -173,6 +173,7 @@
     - 設定パネルで `speed` を変えると、素材の同じ範囲を再生するようにオブジェクトの長さも変わる（200% で半分の長さ）。遅くして伸びるときは、同じレイヤーの次のオブジェクトの手前までにする（同じレイヤーの同じ時刻に置けるオブジェクトは 1 つだけのため）。`loop` が有効なときは長さを変えない。シーンオブジェクトと、ループ再生を切ったアニメーション画像も同じ
   - 画像：アニメーション画像のとき `speed`（%）、`loop` を使う
   - テキスト：`text` `font` `size` `color` `bold` `italic` `align` `lineHeight` `letterSpacing` `outlineWidth` `outlineColor` `shadow` `typeSpeed`（1 文字ずつ表示）など
+  - 動画・画像のトリミング：`trimLeft` `trimTop` `trimRight` `trimBottom`（素材の幅・高さに対する %、0〜99。必ず 1% は残す）。素材そのものの向きの四辺で、エフェクトより先に切る。`x` `y` は残った部分の中心を表す。キーフレームは付けられない
   - 図形：`shape` `width` `height` `color` `strokeWidth` `cornerRadius` `starInner`
   - パーティクル：`rate`（個/秒）`life`（秒）`prewarm` `direction`（度、0 が上）`spread` `speed`（px/秒）`speedRandom` `gravity` `emitterWidth` `emitterHeight` `seed` `shape`（`circle` `glow` `square` `star`）`particleSize` `sizeRandom` `sizeEnd` `color` `color2` `fadeAway` `spin`
 - シーンの長さは、最後のオブジェクトの終了位置で決まる（保存しない）。
@@ -209,6 +210,16 @@
   - 位置を式で決めているオブジェクトはずらせないので、その数を知らせる。
   - 表示中でないシーンは、中心を基準に大きさだけ変わる。
 - 解像度の変更とずらす処理は 1 つの履歴になり、1 回の「元に戻す」で戻る。
+
+### 4.7 プレビュー上で大きさを変える・トリミングする
+
+- 選んだオブジェクトの枠に、四隅・上下左右・回転のつまみが出る（短い辺の中央のつまみは、角と重なるので出さない）。
+  - 四隅：縦横比を保って `scale` を変える。
+  - 上下左右：その向きだけ変える。動画・画像・テキストなどは `scaleX` `scaleY`、幅・高さを持つ図形・音声波形は、縁取りや角の丸みがゆがまないよう `width` `height` を変える。
+  - つまみの反対側が動かないように `x` `y` もずらす。Alt を押している間は中心を固定する。Shift を押している間は 10 刻みにする。大きさにキーフレームがあるときや、位置が式のときは、ほかの時刻の見え方を変えないように中心を固定する。
+- 動画・画像は、設定パネルの「トリミング」でトリミングの表示になる。切る部分を暗くして全体を見せ、つまみで残す範囲を、枠の内側のドラッグで中身の位置を変える。「完了」・Enter・Esc・枠の外のクリックで終わる（選択の変更や再生でも終わる）。「リセット」で全体に戻す。
+- Ctrl（Mac は ⌘）を押しながら大きさのつまみをドラッグすると、その場でトリミングできる。
+- トリミングしても、残った部分は画面の同じ場所に見える（`x` `y` をずらす。キーフレームがあればすべての値を同じだけずらす）。設定パネルで値を変えたときも同じ。
 
 ## 5. バージョン管理と移行
 

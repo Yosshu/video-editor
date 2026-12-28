@@ -507,6 +507,8 @@ textarea {
   top: 6px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  white-space: nowrap;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -1400,12 +1402,52 @@ kbd {
   pointer-events: all;
 }
 
-.scale-handle {
-  cursor: nwse-resize;
-}
-
 .rotate-handle {
   cursor: grab;
+}
+
+/* トリミング中の枠 */
+.trim-shade {
+  fill: rgb(0 0 0 / 60%);
+}
+.trim-full {
+  stroke: rgb(255 255 255 / 60%);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.trim-area {
+  fill: transparent;
+  stroke: #fff;
+  stroke-width: 1;
+  pointer-events: all;
+  cursor: move;
+}
+.trim-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+.trim-handle {
+  fill: #111;
+  stroke: #fff;
+  stroke-width: 1.5;
+  pointer-events: all;
+}
+.trim-button {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trim-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.trim-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .rotate-arm {

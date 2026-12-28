@@ -16,6 +16,7 @@ import {
   saveEffectPreset,
   saveObjectPreset,
 } from '../../app/presetActions';
+import { setTrim } from '../../app/transformActions';
 import { usePresets } from '../../state/presets';
 import { referableScenes } from '../../app/sceneActions';
 import { EASE_OPTIONS, isSpecialEase } from '../../core/animation/ease';
@@ -38,7 +39,10 @@ import type {
   SpecialEase,
   TimelineObject,
 } from '../../core/model/types';
-import { COLLAPSED_GROUPS, getObjectDef } from '../../core/objects/definitions';
+import { canTrim, COLLAPSED_GROUPS, getObjectDef } from '../../core/objects/definitions';
+import { trimSideOf } from '../../core/objects/geometry';
+import { objectEnd } from '../../core/timeline/ops';
+import { playback } from '../../engine/playback/Playback';
 import type {
   AssetParamDef,
   NumberParamDef,
@@ -47,7 +51,8 @@ import type {
 } from '../../core/params/defs';
 import { importMediaFiles } from '../../app/assets';
 import { pickFilesWithInput } from '../../storage/filePicker';
-import { currentScene, useEditor } from '../../state/store';
+import { currentScene, getState, setPlayhead, useEditor } from '../../state/store';
+import { useUi } from '../../state/ui';
 import { EaseEditor } from './EaseEditor';
 import {
   BoolField,
@@ -332,8 +337,11 @@ function ParamField({
   /** 式で参照できるパラメータ名 */
   variables?: string[];
 }) {
-  const change = (v: number | string | boolean) =>
-    setParamAtPlayhead(target.obj.id, def.id, v, target.effectId);
+  const change = (v: number | string | boolean) => {
+    const side = target.effectId ? undefined : trimSideOf(def.id);
+    if (side && typeof v === 'number') setTrim(target.obj.id, { [side]: v / 100 });
+    else setParamAtPlayhead(target.obj.id, def.id, v, target.effectId);
+  };
   switch (def.kind) {
     case 'number':
       if (def.animatable && isExpression(target.params[def.id]))
@@ -718,6 +726,35 @@ function ObjectPresetMenu({ obj }: { obj: TimelineObject }) {
   );
 }
 
+/** プレビュー上のトリミングを始める・終えるボタン */
+function TrimButton({ obj }: { obj: TimelineObject }) {
+  const active = useUi((s) => s.trim?.objectId === obj.id && !s.trim.momentary);
+  return (
+    <button
+      type="button"
+      className="trim-button"
+      aria-pressed={active}
+      title={t('プレビュー上で、残す範囲を決めます')}
+      onClick={() => {
+        if (active) {
+          useUi.setState({ trim: null });
+          return;
+        }
+        playback.pause();
+        // 選んでいるオブジェクトが見えない時刻なら、見える所へ移動する
+        const { playhead } = getState();
+        if (playhead < obj.start || playhead >= objectEnd(obj)) setPlayhead(obj.start);
+        useUi.setState({ trim: { objectId: obj.id, momentary: false } });
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 2v15h15M2 7h15v15" />
+      </svg>
+      {t('トリミング')}
+    </button>
+  );
+}
+
 function ObjectInspector({ obj }: { obj: TimelineObject }) {
   const fps = useEditor((s) => s.project.settings.fps);
   const playhead = useEditor((s) => s.playhead);
@@ -749,6 +786,7 @@ function ObjectInspector({ obj }: { obj: TimelineObject }) {
         {!locked && <ObjectPresetMenu obj={obj} />}
       </div>
       {locked && <p className="hint">{t('レイヤーがロックされているため編集できません。')}</p>}
+      {!locked && canTrim(obj.type) && <TrimButton obj={obj} />}
       {!locked && def.params.some((p) => p.kind === 'number' && p.animatable) && (
         <div className="midpoint-row">
           <button

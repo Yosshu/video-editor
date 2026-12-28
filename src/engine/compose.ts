@@ -1,10 +1,16 @@
-import { evaluateFrame, inRange, type VisualItem } from '../core/evaluate/evaluate';
+import {
+  evaluateFrame,
+  inRange,
+  type ResolvedParams,
+  type VisualItem,
+} from '../core/evaluate/evaluate';
 import { fpsValue, framesToSeconds } from '../core/model/time';
 import type { Project, Scene } from '../core/model/types';
 import { PARTICLE_PARAM_IDS, type BlendMode } from '../core/objects/definitions';
+import { isTrimmed, rotate, trimOf } from '../core/objects/geometry';
 import { simulateParticles } from '../core/particles/particles';
 import { sceneDuration } from '../core/timeline/ops';
-import { DEFAULT_FOCAL, type Mat3 } from './render/gl';
+import { DEFAULT_FOCAL, mat3Multiply, type Mat3 } from './render/gl';
 import type { CameraView, DrawItem, Region, RenderOp } from './render/Renderer';
 import {
   RasterCache,
@@ -48,6 +54,8 @@ export interface ComposedItem {
   objectId: string;
   layer: number;
   draw: DrawItem;
+  /** トリミング中だけ：切る前の全体（draw は切った後の範囲） */
+  full?: DrawItem;
 }
 
 /** 1 フレーム分の描画手順と、画面に見えているオブジェクト */
@@ -75,6 +83,41 @@ function rasterUpscale(scalePercent: number): number {
   return Math.min(8, 2 ** Math.ceil(Math.log2(s)));
 }
 
+/** 縦・横の倍率も含めた拡大率（%）の大きいほう */
+function maxScale(p: ResolvedParams): number {
+  const ratio = Math.max(Math.abs(Number(p.scaleX ?? 100)), Math.abs(Number(p.scaleY ?? 100)));
+  return (Number(p.scale) * ratio) / 100;
+}
+
+/** 四辺を切り落とす。位置（x・y）は残った部分の中心を表す */
+function applyTrim(draw: DrawItem, p: ResolvedParams): DrawItem {
+  const trim = trimOf(p);
+  if (!isTrimmed(trim)) return draw;
+  const uvMatrix = draw.uvMatrix ?? UV_ROTATION[0];
+  const w = 1 - trim.left - trim.right;
+  const h = 1 - trim.top - trim.bottom;
+  return {
+    ...draw,
+    width: draw.width * w,
+    height: draw.height * h,
+    uvMatrix: mat3Multiply(uvMatrix, new Float32Array([w, 0, 0, 0, h, 0, trim.left, trim.top, 1])),
+    untrimmed: { width: draw.width, height: draw.height, uvMatrix },
+  };
+}
+
+/** トリミングした描画を、同じ場所に見えたまま切る前の全体に戻す */
+function untrim(draw: DrawItem, p: ResolvedParams): DrawItem {
+  if (!draw.untrimmed) return draw;
+  const trim = trimOf(p);
+  const { width, height, uvMatrix } = draw.untrimmed;
+  const [dx, dy] = rotate(
+    ((trim.right - trim.left) / 2) * width * draw.scaleX,
+    ((trim.bottom - trim.top) / 2) * height * draw.scaleY,
+    draw.rotation,
+  );
+  return { ...draw, x: draw.x + dx, y: draw.y + dy, width, height, uvMatrix };
+}
+
 interface ComposeContext {
   project: Project;
   media: MediaProvider;
@@ -85,6 +128,8 @@ interface ComposeContext {
   prefix: string;
   /** 表示中のシーンの経路（循環参照を防ぐ） */
   path: string[];
+  /** トリミングする前の全体を描くオブジェクト（プレビューでトリミング中のもの） */
+  untrimId?: string;
 }
 
 /** グループ制御（作用中のもの） */
@@ -165,22 +210,22 @@ export class Compositor {
       x: Number(p.x) + m.dx,
       y: Number(p.y) + m.dy,
       z: Number(p.z) || 0,
-      scaleX: scale * (p.flipH ? -1 : 1),
-      scaleY: scale * (p.flipV ? -1 : 1),
+      scaleX: scale * (Number(p.scaleX) / 100) * (p.flipH ? -1 : 1),
+      scaleY: scale * (Number(p.scaleY) / 100) * (p.flipV ? -1 : 1),
       rotation: Number(p.rotation),
       rotX: Number(p.rotX) || 0,
       rotY: Number(p.rotY) || 0,
       opacity: item.opacity,
       blend: String(p.blend) as BlendMode,
       effects: item.effects,
-      effectScale: pixelScale * rasterUpscale(Number(p.scale)),
+      effectScale: pixelScale * rasterUpscale(maxScale(p)),
       ...(m.wipe ? { wipe: m.wipe } : {}),
     };
     switch (obj.type) {
       case 'image': {
         const bitmap = obj.assetId ? media.getImage(obj.assetId, item.sourceTime) : undefined;
         if (!bitmap) return null;
-        return {
+        const draw: DrawItem = {
           ...base,
           // アニメーション画像はオブジェクトごとに違うコマを表示するので、テクスチャを分ける
           key: item.sourceTime === undefined ? `asset:${obj.assetId}` : id,
@@ -190,12 +235,13 @@ export class Compositor {
           width: bitmap.width,
           height: bitmap.height,
         };
+        return applyTrim(draw, p);
       }
       case 'video': {
         if (!obj.assetId || item.sourceTime === undefined) return null;
         const ref = media.getVideoFrame(id, obj.assetId, item.sourceTime);
         if (!ref) return null;
-        return {
+        const draw: DrawItem = {
           ...base,
           source: ref.frame,
           version: ref.version,
@@ -204,9 +250,10 @@ export class Compositor {
           height: ref.height,
           uvMatrix: UV_ROTATION[ref.rotation],
         };
+        return applyTrim(draw, p);
       }
       case 'text': {
-        const rs = pixelScale * rasterUpscale(Number(p.scale));
+        const rs = pixelScale * rasterUpscale(maxScale(p));
         this.ensureFont(textFont(p, 1));
         const speed = Number(p.typeSpeed) || 0;
         const visible =
@@ -245,7 +292,7 @@ export class Compositor {
         };
       }
       case 'shape': {
-        const rs = pixelScale * rasterUpscale(Number(p.scale));
+        const rs = pixelScale * rasterUpscale(maxScale(p));
         const key = JSON.stringify([
           p.shape,
           p.width,
@@ -268,7 +315,7 @@ export class Compositor {
         };
       }
       case 'audioWave': {
-        const rs = pixelScale * rasterUpscale(Number(p.scale));
+        const rs = pixelScale * rasterUpscale(maxScale(p));
         const src = item.waveSource;
         const peaks = src ? media.getPeaks?.(src.assetId) : undefined;
         const key = JSON.stringify([
@@ -300,7 +347,7 @@ export class Compositor {
         };
       }
       case 'particles': {
-        const rs = pixelScale * rasterUpscale(Number(p.scale));
+        const rs = pixelScale * rasterUpscale(maxScale(p));
         const time = framesToSeconds(item.localFrame, project.settings.fps);
         // 粒子の位置は毎フレーム変わるので、時刻も鍵に含める
         const key = JSON.stringify([time, rs, ...PARTICLE_PARAM_IDS.map((k) => p[k])]);
@@ -457,19 +504,29 @@ export class Compositor {
         }
       }
       ctx.keys.add(draw.key);
+      // トリミング中のオブジェクトは全体を描く（操作用の draw は切った後の範囲のまま）
+      const full =
+        ctx.untrimId === item.object.id && ctx.path.length === 1 ? untrim(draw, p) : undefined;
+      const shown = full ?? draw;
+      const composed: ComposedItem = {
+        objectId: item.object.id,
+        layer,
+        draw,
+        ...(full ? { full } : {}),
+      };
       if (p.clipUpper === true) {
         // 直上のレイヤーのオブジェクトの形で切り抜く（上のオブジェクト自体は描かない）
         if (previous && previous.layer === layer - 1) {
           ops.splice(previous.opIndex, 1);
           items.splice(previous.itemIndex, 1);
-          ops.push({ kind: 'draw', item: draw, mask: previous.draw });
-          items.push({ objectId: item.object.id, layer, draw });
+          ops.push({ kind: 'draw', item: shown, mask: previous.draw });
+          items.push(composed);
         }
         previous = null;
         continue;
       }
-      ops.push({ kind: 'draw', item: draw });
-      items.push({ objectId: item.object.id, layer, draw });
+      ops.push({ kind: 'draw', item: shown });
+      items.push(composed);
       previous = { layer, draw, opIndex: ops.length - 1, itemIndex: items.length - 1 };
     }
     return { ops, items };
@@ -481,6 +538,7 @@ export class Compositor {
     frame: number,
     media: MediaProvider,
     pixelScale: number,
+    options: { untrimId?: string } = {},
   ): ComposedFrame {
     const ctx: ComposeContext = {
       project,
@@ -490,6 +548,7 @@ export class Compositor {
       rasterIds: new Set(),
       prefix: '',
       path: [scene.id],
+      ...options,
     };
     const { ops, items } = this.composeScene(ctx, scene, frame);
     this.rasters.prune(ctx.rasterIds);

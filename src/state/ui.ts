@@ -33,6 +33,11 @@ export interface UiState {
   previewGuides: { grid: boolean; safeArea: boolean };
   /** プレビュー上で画面の範囲（解像度）を決めているところか */
   crop: boolean;
+  /**
+   * プレビュー上でトリミングしているオブジェクト。
+   * momentary は、Ctrl（⌘）を押しながらつまみをドラッグしている間だけのもの
+   */
+  trim: { objectId: string; momentary: boolean } | null;
 }
 
 export const useUi = create<UiState>(() => ({
@@ -42,6 +47,7 @@ export const useUi = create<UiState>(() => ({
   snap: true,
   previewGuides: { grid: false, safeArea: false },
   crop: false,
+  trim: null,
 }));
 
 export function openDialog(dialog: DialogState): void {

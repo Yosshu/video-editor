@@ -20,7 +20,7 @@ export interface ObjectTypeDef {
 }
 
 /** 設定パネルで、最初は閉じておく見出し */
-export const COLLAPSED_GROUPS = ['3D', '登場・退場', 'アニメーション画像'];
+export const COLLAPSED_GROUPS = ['3D', '登場・退場', 'アニメーション画像', 'トリミング'];
 
 export const BLEND_MODES = [
   { value: 'normal', label: '通常' },
@@ -235,6 +235,34 @@ const TRANSFORM_PARAMS: ParamDef[] = [
     group: '配置',
   },
   {
+    id: 'scaleX',
+    label: '横の倍率',
+    kind: 'number',
+    default: 100,
+    min: 0,
+    max: 5000,
+    sliderMin: 0,
+    sliderMax: 400,
+    step: 0.1,
+    unit: '%',
+    animatable: true,
+    group: '配置',
+  },
+  {
+    id: 'scaleY',
+    label: '縦の倍率',
+    kind: 'number',
+    default: 100,
+    min: 0,
+    max: 5000,
+    sliderMin: 0,
+    sliderMax: 400,
+    step: 0.1,
+    unit: '%',
+    animatable: true,
+    group: '配置',
+  },
+  {
     id: 'rotation',
     label: '回転',
     kind: 'number',
@@ -277,6 +305,27 @@ const TRANSFORM_PARAMS: ParamDef[] = [
   },
   ...THREE_D_PARAMS,
 ];
+
+/** 四辺を切り落とす割合。プレビューの「トリミング」でも変えられる（動きは付けられない） */
+const TRIM_PARAMS: ParamDef[] = (
+  [
+    ['trimLeft', '左'],
+    ['trimTop', '上'],
+    ['trimRight', '右'],
+    ['trimBottom', '下'],
+  ] as const
+).map(([id, label]) => ({
+  id,
+  label,
+  kind: 'number',
+  default: 0,
+  min: 0,
+  max: 99,
+  sliderMax: 99,
+  step: 0.1,
+  unit: '%',
+  group: 'トリミング',
+}));
 
 const FADE_PARAMS: ParamDef[] = [
   {
@@ -590,6 +639,7 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
     assetKind: 'video',
     params: [
       ...TRANSFORM_PARAMS,
+      ...TRIM_PARAMS,
       ...PLAYBACK_PARAMS,
       ...AUDIO_PARAMS,
       { id: 'mute', label: '音声を使わない', kind: 'boolean', default: false, group: '音声' },
@@ -607,6 +657,7 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
     assetKind: 'image',
     params: [
       ...TRANSFORM_PARAMS,
+      ...TRIM_PARAMS,
       // アニメーション画像（GIF・APNG・WebP）のときだけ使う
       {
         id: 'speed',
@@ -1344,6 +1395,11 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
 
 export function getObjectDef(type: ObjectType): ObjectTypeDef {
   return OBJECT_TYPES[type];
+}
+
+/** 四辺をトリミングできる種類か */
+export function canTrim(type: ObjectType): boolean {
+  return type === 'image' || type === 'video';
 }
 
 export function findParamDef(type: ObjectType, id: string): ParamDef | undefined {
