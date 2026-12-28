@@ -3,6 +3,8 @@ import { t } from '../../i18n';
 
 interface DialogProps {
   title: string;
+  /** 見出しの部分に、title の文字の代わりに出す内容 */
+  heading?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -14,6 +16,7 @@ interface DialogProps {
 /** 画面中央に表示するダイアログ（ネイティブの dialog 要素を使う） */
 export function Dialog({
   title,
+  heading,
   onClose,
   children,
   footer,
@@ -43,7 +46,7 @@ export function Dialog({
       aria-label={title}
     >
       <header className="dialog-header">
-        <h2>{title}</h2>
+        {heading ?? <h2>{title}</h2>}
         {!modal && (
           <button type="button" className="icon-button" onClick={onClose} aria-label={t('閉じる')}>
             ×

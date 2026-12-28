@@ -56,6 +56,23 @@ async function create(assetId: string): Promise<string | null> {
   }
 }
 
+/** 動画の最初のコマを canvas に描く（ブラウザの動画再生が使えない形式のとき用）。描けなければ false */
+export async function drawFirstFrame(assetId: string, canvas: HTMLCanvasElement): Promise<boolean> {
+  const media = assetRegistry.getMedia(assetId);
+  if (!media?.videoTrack) return false;
+  const sink = new VideoSampleSink(media.videoTrack);
+  const sample = await sink.getSample(await media.videoTrack.getFirstTimestamp());
+  if (!sample) return false;
+  try {
+    canvas.width = media.displayWidth;
+    canvas.height = media.displayHeight;
+    sample.draw(canvas.getContext('2d')!, 0, 0, canvas.width, canvas.height);
+    return true;
+  } finally {
+    sample.close();
+  }
+}
+
 /** 素材のサムネイル（object URL）。まだなければ作り始めて null を返す */
 export function peekThumbnail(assetId: string): string | null | undefined {
   const entry = cache.get(assetId) as

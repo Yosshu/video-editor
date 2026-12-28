@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { disableFileSystemAccess, previewPixel, seekRuler, timelineObjects } from './helpers';
+import {
+  addAssetToTimeline,
+  disableFileSystemAccess,
+  previewPixel,
+  seekRuler,
+  timelineObjects,
+} from './helpers';
 
 const VIDEO = 'tests/fixtures/sample-vp9-opus.webm';
 const AUDIO = 'tests/fixtures/tone-1khz.wav';
@@ -31,8 +37,8 @@ test('動画を書き出し、書き出したファイルを読み込み直す�
   test.setTimeout(120_000);
   await addMedia(page, [VIDEO, AUDIO]);
   await expect(page.locator('.asset-item')).toHaveCount(2);
-  await page.locator('.asset-item').nth(0).dblclick();
-  await page.locator('.asset-item').nth(1).dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').nth(0));
+  await addAssetToTimeline(page.locator('.asset-item').nth(1));
   await expect(timelineObjects(page)).toHaveCount(2);
 
   await page.getByRole('button', { name: '書き出し', exact: true }).click();
@@ -58,7 +64,7 @@ test('動画を書き出し、書き出したファイルを読み込み直す�
 
   // 元の動画のレイヤーを隠し、書き出した動画だけを表示する
   await page.getByRole('button', { name: 'レイヤー 1 の表示切り替え' }).click();
-  await exported.dblclick();
+  await addAssetToTimeline(exported);
   await expect(timelineObjects(page)).toHaveCount(3);
   // 音声も含まれている（波形が表示される）
   await expect(page.locator('.tl-object').nth(2).locator('.tl-waveform')).toBeVisible();
@@ -71,7 +77,7 @@ test('動画を書き出し、書き出したファイルを読み込み直す�
 
 test('音声のみ（WAV）と静止画（PNG）を書き出せる', async ({ page }) => {
   await addMedia(page, [VIDEO]);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await page.getByRole('button', { name: '書き出し', exact: true }).click();
 
   const wav = page.waitForEvent('download');

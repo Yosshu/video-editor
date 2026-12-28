@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { disableFileSystemAccess, previewPixel, seekRuler, timelineObjects } from './helpers';
+import {
+  addAssetToTimeline,
+  disableFileSystemAccess,
+  previewPixel,
+  seekRuler,
+  timelineObjects,
+} from './helpers';
 
 const VIDEO = 'tests/fixtures/sample-vp9-opus.webm';
 const IMAGE = 'tests/fixtures/image-green-half.png';
@@ -41,7 +47,7 @@ test('動画・画像・音声を読み込んで素材一覧に表示する', as
 
 test('動画のフレームが再生位置に合わせて表示される', async ({ page }) => {
   await importFiles(page, [VIDEO]);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(1);
   // 長さは素材と同じ 2 秒（60 フレーム）
   await expect(page.getByLabel('長さ')).toHaveValue('60');
@@ -54,8 +60,8 @@ test('動画のフレームが再生位置に合わせて表示される', async
 
 test('再生すると再生位置が進み、停止できる', async ({ page }) => {
   await importFiles(page, [VIDEO, AUDIO]);
-  await page.locator('.asset-item').nth(0).dblclick();
-  await page.locator('.asset-item').nth(1).dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').nth(0));
+  await addAssetToTimeline(page.locator('.asset-item').nth(1));
   await expect(timelineObjects(page)).toHaveCount(2);
   await page.getByRole('button', { name: '先頭へ' }).click();
   await page.getByRole('button', { name: '再生' }).click();
@@ -71,7 +77,7 @@ test('再生すると再生位置が進み、停止できる', async ({ page }) 
 
 test('再読み込み後、素材を指定し直すと元に戻る', async ({ page }) => {
   await importFiles(page, [VIDEO]);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await page.waitForTimeout(2500);
   await page.reload();
   await page.getByRole('button', { name: '復元する' }).click();

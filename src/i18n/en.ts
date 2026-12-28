@@ -902,4 +902,19 @@ export const EN: Record<string, string> = {
     "{0} objects whose position is set by an expression couldn't be shifted.",
   縦横比: 'Aspect ratio',
   決定: 'OK',
+  '再生位置に空いているレイヤーがありません。': 'There is no free layer at the playhead.',
+  '素材を読み込んでいます。少し待ってから、もう一度開いてください。':
+    'The media is still loading. Wait a moment, then open it again.',
+  '素材の確認：{0}': 'Media preview: {0}',
+  素材の確認: 'Media preview',
+  'この形式は、ここでは再生できません。タイムラインには追加でき、そちらで再生できます。':
+    "This format can't be played here. You can still add it to the timeline and play it there.",
+  素材の再生位置: 'Media playback position',
+  '← → で 5 秒ずつ移動': 'Use ← → to move 5 seconds',
+  素材をダブルクリック: 'Double-click media',
+  '素材の中身を確認（タイムラインには置かない）':
+    'Preview the media (without adding it to the timeline)',
+  素材を確認: 'Preview media',
+  '「{0}」を確認': 'Preview "{0}"',
+  '「{0}」をタイムラインに追加': 'Add "{0}" to timeline',
 };

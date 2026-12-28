@@ -1,5 +1,6 @@
 import { useUi } from '../../state/ui';
 import { AboutDialog } from './dialogs/AboutDialog';
+import { AssetPreviewDialog } from './dialogs/AssetPreviewDialog';
 import { BeatGridDialog } from './dialogs/BeatGridDialog';
 import { ExportDialog } from './dialogs/ExportDialog';
 import { ImageSequenceDialog } from './dialogs/ImageSequenceDialog';
@@ -32,6 +33,8 @@ export function DialogHost() {
       return <ShortcutsDialog />;
     case 'presets':
       return <PresetsDialog />;
+    case 'assetPreview':
+      return <AssetPreviewDialog key={dialog.assetId} assetId={dialog.assetId} />;
     case 'imageSequence':
       return <ImageSequenceDialog files={dialog.files} />;
   }

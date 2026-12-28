@@ -13,6 +13,7 @@ import { createObject } from '../core/project/factory';
 import { cropSize, shiftSceneForCrop, type CropRect } from '../core/project/crop';
 import {
   findFreeStart,
+  hasCollision,
   MAX_LAYERS,
   objectEnd,
   paramsAfterStartChange,
@@ -83,6 +84,23 @@ export function addAssetObjects(assets: Asset[], layer: number, frame: number): 
     }
   }
   if (ids.length > 0) setSelection(ids);
+}
+
+/** 再生位置で空いている（ロックもされていない）最初のレイヤーに素材を置く */
+export function addAssetAtPlayhead(asset: Asset): void {
+  if (asset.kind === 'lut') {
+    notify(t('LUT はタイムラインには置かず、エフェクト「LUT（色の変換表）」で選んで使います。'));
+    return;
+  }
+  const { playhead } = getState();
+  const { objects } = currentScene();
+  for (let layer = 1; layer <= MAX_LAYERS; layer++) {
+    if (!isLayerLocked(layer) && !hasCollision(objects, layer, playhead, 1, new Set())) {
+      addAssetObjects([asset], layer, playhead);
+      return;
+    }
+  }
+  notify(t('再生位置に空いているレイヤーがありません。'), 'error');
 }
 
 export function moveObjects(ids: string[], deltaFrames: number, deltaLayers: number): boolean {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { disableFileSystemAccess } from './helpers';
+import { addAssetToTimeline, disableFileSystemAccess } from './helpers';
 
 const AUDIO = 'tests/fixtures/tone-1khz.wav';
 
@@ -31,7 +31,7 @@ test('音声エフェクトをかけると書き出した音に反映される',
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '追加…' }).click();
   await (await chooser).setFiles(AUDIO);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(page.locator('.tl-object')).toHaveCount(1);
   await expect(page.getByTestId('level-meter')).toBeVisible();
 

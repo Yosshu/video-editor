@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** ファイル選択ダイアログを使わず、ダウンロード・input 要素の経路を使わせる */
 export async function disableFileSystemAccess(page: Page): Promise<void> {
@@ -13,6 +13,11 @@ export async function addObjectAt(page: Page, label: string, x: number, y: numbe
   const box = (await page.getByTestId('timeline-tracks').boundingBox())!;
   await page.mouse.click(box.x + x, box.y + y, { button: 'right' });
   await page.getByRole('menuitem', { name: label }).click();
+}
+
+/** 素材一覧の素材を、「＋」ボタンで再生位置に置く */
+export async function addAssetToTimeline(item: Locator): Promise<void> {
+  await item.getByRole('button', { name: /をタイムラインに追加$/ }).click();
 }
 
 export async function seekRuler(page: Page, x: number): Promise<void> {

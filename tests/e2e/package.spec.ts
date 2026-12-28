@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { disableFileSystemAccess, seekRuler, timelineObjects } from './helpers';
+import { addAssetToTimeline, disableFileSystemAccess, seekRuler, timelineObjects } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await disableFileSystemAccess(page);
@@ -14,7 +14,7 @@ test('素材ごと保存したパッケージを開くと、素材を指定し�
     await chooser
   ).setFiles(['tests/fixtures/image-green-half.png', 'tests/fixtures/tone-1khz.wav']);
   await expect(page.locator('.asset-item')).toHaveCount(2);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(1);
 
   page.once('dialog', (d) => d.accept('pack-test'));

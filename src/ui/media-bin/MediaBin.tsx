@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { addAssetObjects } from '../../app/actions';
+import { addAssetAtPlayhead } from '../../app/actions';
+import { openAssetPreview } from '../../app/assetPreview';
 import {
   collectDroppedFiles,
   importDroppedFiles,
@@ -7,24 +8,15 @@ import {
   type IncomingFile,
 } from '../../app/assets';
 import type { Asset } from '../../core/model/types';
-import { hasCollision, MAX_LAYERS } from '../../core/timeline/ops';
 import { MEDIA_ACCEPT } from '../../engine/media/detect';
 import { pickFilesWithInput } from '../../storage/filePicker';
-import { commit, currentScene, getState, notify, useEditor } from '../../state/store';
+import { commit, getState, notify, useEditor } from '../../state/store';
 import { openContextMenu, openDialog } from '../../state/ui';
-import { formatBytes, formatDuration } from '../common/format';
+import { describeAsset, KIND_LABEL } from '../common/assetInfo';
 import { useThumbnail } from '../common/mediaHooks';
 import { t } from '../../i18n';
 
 export const ASSET_DRAG_TYPE = 'application/x-ved-asset';
-
-const KIND_LABEL: Record<Asset['kind'], string> = {
-  video: '動画',
-  image: '画像',
-  audio: '音声',
-  font: 'フォント',
-  lut: 'LUT',
-};
 
 async function pickMediaFiles(multiple = true): Promise<IncomingFile[]> {
   if (window.showOpenFilePicker) {
@@ -46,31 +38,6 @@ async function pickMediaFiles(multiple = true): Promise<IncomingFile[]> {
   }
   const files = await pickFilesWithInput({ accept: MEDIA_ACCEPT, multiple });
   return files.map((file) => ({ file }));
-}
-
-/** 再生位置で空いている最初のレイヤーに素材を置く */
-function addToTimeline(asset: Asset): void {
-  if (asset.kind === 'lut') {
-    notify(t('LUT はタイムラインには置かず、エフェクト「LUT（色の変換表）」で選んで使います。'));
-    return;
-  }
-  const state = getState();
-  const scene = currentScene(state);
-  const length = 1;
-  for (let layer = 1; layer <= MAX_LAYERS; layer++) {
-    if (!hasCollision(scene.objects, layer, state.playhead, length, new Set())) {
-      addAssetObjects([asset], layer, state.playhead);
-      return;
-    }
-  }
-}
-
-function describe(asset: Asset): string {
-  const parts: string[] = [t(KIND_LABEL[asset.kind])];
-  if (asset.width && asset.height) parts.push(`${asset.width}×${asset.height}`);
-  if (asset.durationSec) parts.push(formatDuration(asset.durationSec));
-  parts.push(formatBytes(asset.size));
-  return parts.join(t(' ・ '));
 }
 
 function AssetThumb({ asset }: { asset: Asset }) {
@@ -171,24 +138,31 @@ export function MediaBin() {
             {assets.map((asset) => {
               const st = status[asset.id];
               const missing = st === 'missing' || st === 'error';
+              // LUT は映すものがなく、タイムラインにも置かない
+              const previewable = asset.kind !== 'lut' && asset.kind !== 'font';
               return (
                 <li
                   key={asset.id}
                   className={`asset-item kind-${asset.kind} ${missing ? 'missing' : ''}`}
                   draggable={!missing}
-                  title={`${asset.name}\n${describe(asset)}${missing ? t('\n（ファイルが見つかりません）') : ''}`}
+                  title={`${asset.name}\n${describeAsset(asset)}${missing ? t('\n（ファイルが見つかりません）') : ''}`}
                   onDragStart={(e) => {
                     e.dataTransfer.setData(ASSET_DRAG_TYPE, asset.id);
                     e.dataTransfer.effectAllowed = 'copy';
                   }}
-                  onDoubleClick={() => !missing && addToTimeline(asset)}
+                  onDoubleClick={() => openAssetPreview(asset)}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     openContextMenu(e.clientX, e.clientY, [
                       {
+                        label: t('素材を確認'),
+                        disabled: missing || !previewable,
+                        action: () => openAssetPreview(asset),
+                      },
+                      {
                         label: t('タイムラインに追加'),
                         disabled: missing,
-                        action: () => addToTimeline(asset),
+                        action: () => addAssetAtPlayhead(asset),
                       },
                       {
                         label: t('ファイルを指定し直す…'),
@@ -217,8 +191,34 @@ export function MediaBin() {
                       ? t('ファイルが見つかりません')
                       : st === 'loading'
                         ? t('読み込み中…')
-                        : describe(asset)}
+                        : describeAsset(asset)}
                   </span>
+                  {previewable && st === 'ready' && (
+                    // ボタンの上のダブルクリックで、確認画面まで開かないようにする
+                    <span className="asset-actions" onDoubleClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        title={t('素材を確認')}
+                        aria-label={t('「{0}」を確認', asset.name)}
+                        onClick={() => openAssetPreview(asset)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        title={t('タイムラインに追加')}
+                        aria-label={t('「{0}」をタイムラインに追加', asset.name)}
+                        onClick={() => addAssetAtPlayhead(asset)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </span>
+                  )}
                 </li>
               );
             })}

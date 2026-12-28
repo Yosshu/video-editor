@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addObjectAt, disableFileSystemAccess, previewPixel, timelineObjects } from './helpers';
+import {
+  addAssetToTimeline,
+  addObjectAt,
+  disableFileSystemAccess,
+  previewPixel,
+  timelineObjects,
+} from './helpers';
 
 const VIDEO = 'tests/fixtures/sample-vp9-opus.webm';
 
@@ -20,7 +26,7 @@ test('再生速度を変えると長さも変わり、伸ばすときは次の�
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '追加…' }).click();
   await (await chooser).setFiles(VIDEO);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   const video = timelineObjects(page).filter({ hasText: 'sample-vp9-opus.webm' });
   const length = page.getByLabel('長さ');
   // 2 秒の動画（30fps で 60 フレーム）
@@ -58,7 +64,7 @@ test('速度と長さの変更は 1 回の「元に戻す」で戻る', async ({
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '追加…' }).click();
   await (await chooser).setFiles(VIDEO);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   const length = page.getByLabel('長さ');
   await expect(length).toHaveValue('60');
   await setSpeed(page, '200');
@@ -74,7 +80,7 @@ test('再生速度は 10000% まで上げられ、速い再生中もプレビュ
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '追加…' }).click();
   await (await chooser).setFiles(VIDEO);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   // ループさせて長さを保ったまま、50 倍速にする（キーフレームだけを表示する速さ）
   await page.getByLabel('ループ再生').check();
   await setSpeed(page, '5000');

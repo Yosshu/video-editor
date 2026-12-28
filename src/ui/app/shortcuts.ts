@@ -226,6 +226,7 @@ export const COMMANDS: Command[] = [
 
 /** マウス操作の説明（変更できない） */
 export const MOUSE_HINTS: { keys: string; label: string }[] = [
+  { keys: '素材をダブルクリック', label: '素材の中身を確認（タイムラインには置かない）' },
   { keys: 'Alt + ドラッグ', label: 'タイムラインで吸着せずに移動' },
   { keys: 'Ctrl + ホイール', label: 'タイムラインの拡大縮小' },
   {

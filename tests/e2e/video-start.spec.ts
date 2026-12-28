@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { disableFileSystemAccess, previewPixel, timelineObjects } from './helpers';
+import {
+  addAssetToTimeline,
+  disableFileSystemAccess,
+  previewPixel,
+  timelineObjects,
+} from './helpers';
 
 // 最初のフレームが 0 秒ちょうどではなく 0.1 秒から始まる動画（緑 0.5 秒 → 紫 0.5 秒）
 const VIDEO = 'tests/fixtures/offset-start.webm';
@@ -38,7 +43,7 @@ test('最初のフレームが 0 秒から始まらない動画でも、書き�
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '追加…' }).click();
   await (await chooser).setFiles(VIDEO);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await page.getByRole('button', { name: '書き出し', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '静止画（PNG）' }).click();

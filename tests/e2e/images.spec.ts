@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  addAssetToTimeline,
   addObjectAt,
   disableFileSystemAccess,
   previewPixel,
@@ -33,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 test('アニメーション画像（GIF）はコマが時間で切り替わる', async ({ page }) => {
   // 赤 0.5 秒 → 青 0.5 秒のループする GIF
   await importFiles(page, ['tests/fixtures/anim-red-blue.gif']);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(1);
   // 長さは 1 回分（1 秒 = 30 フレーム）
   await expect(page.getByLabel('長さ')).toHaveValue('30');
@@ -68,7 +69,7 @@ test('連番画像を 1 本の動画として読み込み、透明度も残す',
 
   // 下のレイヤーに白い単色を置き、透明な部分から見えるようにする
   await addObjectAt(page, '単色を追加', 1, 10);
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(2);
   await expect(page.getByLabel('長さ')).toHaveValue('30');
   const right = 0.5 + 40 / 1920;
@@ -90,7 +91,7 @@ test('連番画像から作った動画は、再読み込みしてもブラウ�
   await page.getByLabel('フレームレート').fill('10');
   await page.getByRole('button', { name: '読み込む' }).click();
   await expect(page.locator('.asset-item')).toHaveCount(1, { timeout: 30_000 });
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(1);
   await page.waitForTimeout(2500);
   await page.reload();

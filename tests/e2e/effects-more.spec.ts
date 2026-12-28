@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { addObjectAt, disableFileSystemAccess, previewPixel, seekRuler } from './helpers';
+import {
+  addAssetToTimeline,
+  addObjectAt,
+  disableFileSystemAccess,
+  previewPixel,
+  seekRuler,
+} from './helpers';
 
 const BLUE: [number, number, number] = [79, 140, 255];
 const BLACK: [number, number, number] = [0, 0, 0];
@@ -61,7 +67,7 @@ test('音声波形：対象のレイヤーの音の大きさを棒で表示す�
   // 図形のあるレイヤー 1 を空けるため、四角形は消しておく
   await page.locator('.tl-object').first().click();
   await page.keyboard.press('Delete');
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await addObjectAt(page, '音声波形を追加（音声・動画の音を表示する）', 1, 40);
   await expect(page.locator('.tl-object').nth(1)).toContainText('レイヤー 1 の音');
   await seekRuler(page, 15 * 4 + 1);

@@ -12,6 +12,7 @@ export type DialogState =
   | { type: 'shortcuts' }
   | { type: 'presets' }
   | { type: 'imageSequence'; files: File[] }
+  | { type: 'assetPreview'; assetId: string }
   | { type: 'about' };
 
 export interface ContextMenuItem {

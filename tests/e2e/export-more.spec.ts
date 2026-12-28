@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import {
+  addAssetToTimeline,
   addObjectAt,
   disableFileSystemAccess,
   previewPixel,
@@ -128,7 +129,7 @@ test('背景を透明にした WebM を書き出し、読み込み直すと下�
     buffer: await readFile(await file.path()),
   });
   await expect(page.locator('.asset-item')).toContainText('480×270');
-  await page.locator('.asset-item').first().dblclick();
+  await addAssetToTimeline(page.locator('.asset-item').first());
   await expect(timelineObjects(page)).toHaveCount(3);
   await seekRuler(page, 5 * 4 + 1);
   // 動画の中心は図形の色、動画の中でも図形の外は透明（白が見える）
