@@ -2,11 +2,11 @@ import { useId } from 'react';
 import { setObjectTiming } from '../../app/actions';
 import {
   addMidpointAtPlayhead,
-  clearParamAnimation,
   jumpToKey,
   removeMidpointAtPlayhead,
   setEaseAtPlayhead,
   setParamAtPlayhead,
+  stopAnimation,
   toggleKeyAtPlayhead,
 } from '../../app/animationActions';
 import { addEffect, moveEffect, removeEffect, setEffectEnabled } from '../../app/effectActions';
@@ -80,40 +80,49 @@ function KeyControls({ target, def }: { target: Target; def: NumberParamDef }) {
   const value = params[def.id];
   const animated = isAnimated(value);
   const onKey = hasKeyAt(value, local);
-  return (
-    <span className="key-controls">
-      {animated && (
-        <button
-          type="button"
-          className="key-button"
-          title={t('前のキーへ')}
-          aria-label={t('{0}の前のキーへ', t(def.label))}
-          onClick={() => jumpToKey(obj.id, def.id, -1, effectId)}
-        >
-          ◀
-        </button>
-      )}
+  const toggle = () => toggleKeyAtPlayhead(obj.id, def.id, def.default, effectId);
+  if (!animated)
+    return (
       <button
         type="button"
-        className={`key-button key-toggle ${onKey ? 'on' : animated ? 'animated' : ''}`}
-        title={onKey ? t('この時刻のキーを削除') : t('この時刻にキーを追加（アニメーション）')}
+        className="key-button key-start"
+        title={t('この値を時間で変化させます。この時刻に、今の値のキーフレームを打ちます')}
+        aria-label={t('{0}に動きを付ける', t(def.label))}
+        onClick={toggle}
+      >
+        ◇ {t('動きを付ける')}
+      </button>
+    );
+  return (
+    <span className="key-controls">
+      <button
+        type="button"
+        className="key-button"
+        title={t('前のキーフレームへ')}
+        aria-label={t('{0}の前のキーフレームへ', t(def.label))}
+        onClick={() => jumpToKey(obj.id, def.id, -1, effectId)}
+      >
+        ◀
+      </button>
+      <button
+        type="button"
+        className="key-button key-toggle"
+        title={onKey ? t('この時刻のキーフレームを削除') : t('この時刻にキーフレームを追加')}
         aria-label={t('{0}のキーフレーム', t(def.label))}
         aria-pressed={onKey}
-        onClick={() => toggleKeyAtPlayhead(obj.id, def.id, def.default, effectId)}
+        onClick={toggle}
       >
-        {onKey ? '◆' : '◇'}
+        {onKey ? `◆ ${t('削除')}` : `◇ ${t('追加')}`}
       </button>
-      {animated && (
-        <button
-          type="button"
-          className="key-button"
-          title={t('次のキーへ')}
-          aria-label={t('{0}の次のキーへ', t(def.label))}
-          onClick={() => jumpToKey(obj.id, def.id, 1, effectId)}
-        >
-          ▶
-        </button>
-      )}
+      <button
+        type="button"
+        className="key-button"
+        title={t('次のキーフレームへ')}
+        aria-label={t('{0}の次のキーフレームへ', t(def.label))}
+        onClick={() => jumpToKey(obj.id, def.id, 1, effectId)}
+      >
+        ▶
+      </button>
     </span>
   );
 }
@@ -127,7 +136,7 @@ const SPECIAL_OPTIONS: { value: SpecialEase['special']; label: string }[] = [
 function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
   const { obj, effectId, params, local } = target;
   const value = params[def.id];
-  if (!isAnimated(value) || value.keys.length < 2) return null;
+  if (!isAnimated(value)) return null;
   const ease = easeAt(value, local);
   const special = isSpecialEase(ease) ? ease : null;
   const selectValue =
@@ -139,8 +148,30 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
           ? 'bezier'
           : ease;
   const setEase = (e: Ease) => setEaseAtPlayhead(obj.id, def.id, e, effectId);
+  const stop = (
+    <button
+      type="button"
+      className="link-button"
+      title={t('今の値に固定し、キーフレームをすべて消します')}
+      onClick={() => stopAnimation(obj.id, [{ paramId: def.id, effectId }])}
+    >
+      {t('動きをやめる')}
+    </button>
+  );
+  if (value.keys.length < 2)
+    return (
+      <div className="ease-row">
+        <span className="motion-state">{t('まだ動きません')}</span>
+        {stop}
+        <span className="hint">{t('別の時刻で値を変えると、その間がなめらかに変化します。')}</span>
+      </div>
+    );
   return (
     <div className="ease-row">
+      <span className="motion-state">
+        {t('時間で変化中（キーフレーム {0} 個）', value.keys.length)}
+      </span>
+      {stop}
       <label className="field-label">
         {t('変化')}
         <select
@@ -175,13 +206,6 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
           </optgroup>
         </select>
       </label>
-      <button
-        type="button"
-        className="link-button"
-        onClick={() => clearParamAnimation(obj.id, def.id, def.default, effectId)}
-      >
-        {t('アニメーションを解除')}
-      </button>
       {selectValue === 'bezier' && <EaseEditor ease={ease} onChange={setEase} />}
       {special && (
         <div className="special-ease">
@@ -792,18 +816,17 @@ function ObjectInspector({ obj }: { obj: TimelineObject }) {
           <button
             type="button"
             onClick={() => addMidpointAtPlayhead(obj.id)}
-            title={t('動いているすべてのパラメータの、この時刻にキーを打ちます')}
+            title={t('動いているすべての値の、この時刻にキーフレームを打ちます')}
           >
-            {t('中間点を追加')}
+            {t('キーフレームをまとめて追加')}
           </button>
           <button
             type="button"
             onClick={() => removeMidpointAtPlayhead(obj.id)}
             disabled={!keys.includes(local)}
           >
-            {t('中間点を削除')}
+            {t('まとめて削除')}
           </button>
-          <span className="dim">{keys.length > 0 ? t('キー {0} 個', keys.length) : ''}</span>
         </div>
       )}
       <details open className="param-group">

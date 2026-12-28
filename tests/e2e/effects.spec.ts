@@ -84,13 +84,14 @@ test('エフェクトのパラメータもキーフレームで変化する', as
   await addAt(page, '図形を追加', 1);
   await page.getByLabel('エフェクトを追加').selectOption('colorAdjust');
   await seekRuler(page, 1);
-  await page.getByRole('button', { name: '明るさのキーフレーム' }).click();
+  await page.getByRole('button', { name: '明るさに動きを付ける' }).click();
   await spin(page, '明るさ').fill('0');
   await seekRuler(page, 30 * 4 + 1);
   await spin(page, '明るさ').fill('100');
   await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(BLUE);
   await seekRuler(page, 1);
   await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(BLACK);
-  // タイムラインに中間点の印が出る
-  await expect(page.locator('.tl-key')).toHaveCount(1);
+  // タイムラインに印と、エフェクトの値の行が出る
+  await expect(page.locator('.tl-key')).toHaveCount(2);
+  await expect(page.locator('.lane-name')).toHaveText('色調補正：明るさ');
 });

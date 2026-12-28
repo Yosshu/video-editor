@@ -86,7 +86,7 @@ test('フレームレートを変えると時間を換算する', async ({ page 
 test('特殊な変化（反復）を選ぶと周期を設定できる', async ({ page }) => {
   await addObjectAt(page, 'テキストを追加', 1, 10);
   await seekRuler(page, 20);
-  await page.getByRole('button', { name: 'Xのキーフレーム' }).click();
+  await page.getByRole('button', { name: 'Xに動きを付ける' }).click();
   await seekRuler(page, 400);
   await page.getByLabel('X', { exact: true }).fill('300');
   await seekRuler(page, 20);

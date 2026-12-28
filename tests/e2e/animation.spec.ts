@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 
 test('キーフレームで位置が変化し、変化の仕方を変えられる', async ({ page }) => {
   await seekFrame(page, 0);
-  await page.getByRole('button', { name: 'Xのキーフレーム' }).click();
+  await page.getByRole('button', { name: 'Xに動きを付ける' }).click();
   await spin(page, 'X').fill('-600');
   await seekFrame(page, 30);
   // アニメーション中は、値を変えるとその時刻にキーが追加される
@@ -30,7 +30,7 @@ test('キーフレームで位置が変化し、変化の仕方を変えられ�
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('.tl-key')).toHaveCount(1);
+  await expect(page.locator('.tl-key')).toHaveCount(2);
 
   await seekFrame(page, 15);
   await expect(spin(page, 'X')).toHaveValue('0');
@@ -45,19 +45,19 @@ test('キーフレームで位置が変化し、変化の仕方を変えられ�
   await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(BLACK);
 
   // 前後のキーへ移動できる
-  await page.getByRole('button', { name: 'Xの次のキーへ' }).click();
+  await page.getByRole('button', { name: 'Xの次のキーフレームへ' }).click();
   await expect(page.getByTestId('timecode')).toContainText('00:00:01.00');
 });
 
-test('中間点の追加・削除', async ({ page }) => {
+test('キーフレームをまとめて追加・削除', async ({ page }) => {
   await seekFrame(page, 40);
-  await page.getByRole('button', { name: '中間点を追加' }).click();
-  await expect(page.locator('.tl-key')).toHaveCount(1);
+  await page.getByRole('button', { name: 'キーフレームをまとめて追加' }).click();
+  await expect(page.locator('.tl-key')).toHaveCount(2);
   await spin(page, '拡大率').fill('50');
   await seekFrame(page, 20);
-  // 開始時点（100%）から中間点（50%）へ直線で変化する
+  // 開始時点（100%）から、打った時刻（50%）へ直線で変化する
   await expect(spin(page, '拡大率')).toHaveValue('75');
   await seekFrame(page, 40);
-  await page.getByRole('button', { name: '中間点を削除' }).click();
-  await expect(page.locator('.tl-key')).toHaveCount(0);
+  await page.getByRole('button', { name: 'まとめて削除' }).click();
+  await expect(page.locator('.tl-key')).toHaveCount(1);
 });

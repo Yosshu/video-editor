@@ -11,6 +11,7 @@ import {
   setEaseAt,
   setValueAt,
 } from '../core/animation/keys';
+import type { KeyTarget } from '../core/animation/lanes';
 import { getEffectDef } from '../core/effects/definitions';
 import type { Ease, ParamMap, ParamValue, TimelineObject } from '../core/model/types';
 import { getObjectDef } from '../core/objects/definitions';
@@ -175,20 +176,62 @@ export function toggleKeyAtPlayhead(
   }
 }
 
-export function clearParamAnimation(
+/** 複数の値をまとめて書き換える（キーフレームのまとめての移動・削除・追加） */
+function updateTargets(
   objectId: string,
-  paramId: string,
-  fallback: number,
-  effectId?: string,
+  label: string,
+  targets: KeyTarget[],
+  fn: (params: ParamMap) => ParamMap,
 ): void {
+  const { sceneId } = getState();
+  commit(label, (draft) => {
+    const o = draft.scenes.find((s) => s.id === sceneId)?.objects.find((x) => x.id === objectId);
+    if (!o) return;
+    for (const { paramId, effectId } of targets) {
+      const owner = effectId ? o.effects.find((e) => e.id === effectId) : o;
+      const value = owner?.params[paramId] as ParamValue | undefined;
+      if (!owner || value === undefined) continue;
+      Object.assign(owner.params, fn({ [paramId]: value }));
+    }
+  });
+}
+
+/** 時刻 at（オブジェクトの先頭から）のキーフレームを削除する */
+export function deleteKeys(objectId: string, targets: KeyTarget[], at: number): void {
+  updateTargets(objectId, t('キーフレームの削除'), targets, (p) => removeMidpoint(p, at));
+}
+
+/** 時刻 from のキーフレームを to へ動かす（to にあるものは置き換える） */
+export function moveKeys(objectId: string, targets: KeyTarget[], from: number, to: number): void {
+  updateTargets(objectId, t('キーフレームの移動'), targets, (p) => moveMidpoint(p, from, to));
+}
+
+/** 時刻 at に、その時刻の値のままキーフレームを追加する */
+export function addKeys(objectId: string, targets: KeyTarget[], at: number): void {
+  updateTargets(
+    objectId,
+    t('キーフレームの追加'),
+    targets,
+    (p) =>
+      Object.fromEntries(
+        Object.entries(p).map(([id, v]) => [id, isAnimated(v) ? addKeyAt(v, at, 0) : v]),
+      ) as ParamMap,
+  );
+}
+
+/** 動きをやめて、再生位置の値に固定する */
+export function stopAnimation(objectId: string, targets: KeyTarget[]): void {
   const obj = findObject(objectId);
   if (!obj) return;
   const at = localFrameOf(obj);
-  updateParams(
+  updateTargets(
     objectId,
-    t('アニメーションの解除'),
-    (p) => ({ ...p, [paramId]: clearAnimation(p[paramId], at, fallback) }),
-    { effectId },
+    t('動きをやめる'),
+    targets,
+    (p) =>
+      Object.fromEntries(
+        Object.entries(p).map(([id, v]) => [id, isAnimated(v) ? clearAnimation(v, at, 0) : v]),
+      ) as ParamMap,
   );
 }
 
@@ -250,7 +293,7 @@ export function addMidpointAtPlayhead(objectId: string): void {
   const { defaults, animatable } = numberInfo(getObjectDef(obj.type).params);
   updateAllParams(
     objectId,
-    t('中間点の追加'),
+    t('キーフレームをまとめて追加'),
     (p) => addMidpoint(p, at, defaults, animatable),
     (p, type) => {
       // エフェクトは、すでに動いているパラメータにだけキーを打つ
@@ -267,20 +310,8 @@ export function removeMidpointAtPlayhead(objectId: string): void {
   const at = localFrameOf(obj);
   updateAllParams(
     objectId,
-    t('中間点の削除'),
+    t('キーフレームをまとめて削除'),
     (p) => removeMidpoint(p, at),
     (p) => removeMidpoint(p, at),
-  );
-}
-
-export function moveMidpointOf(objectId: string, from: number, to: number): void {
-  const obj = findObject(objectId);
-  if (!obj) return;
-  const clamped = Math.min(Math.max(0, to), obj.length - 1);
-  updateAllParams(
-    objectId,
-    t('中間点の移動'),
-    (p) => moveMidpoint(p, from, clamped),
-    (p) => moveMidpoint(p, from, clamped),
   );
 }

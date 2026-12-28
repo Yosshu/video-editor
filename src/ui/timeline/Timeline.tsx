@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   addAssetObjects,
   addObject,
@@ -12,7 +21,6 @@ import {
   splitAtPlayhead,
   updateLayer,
 } from '../../app/actions';
-import { moveMidpointOf } from '../../app/animationActions';
 import {
   closeGapAt,
   deleteLayerAt,
@@ -29,6 +37,7 @@ import { collectDroppedFiles, importMediaFiles } from '../../app/assets';
 import { importSubtitles } from '../../app/subtitleActions';
 import { isSubtitleFileName, SUBTITLE_ACCEPT } from '../../core/subtitles/subtitles';
 import { objectKeyTimes } from '../../core/animation/keys';
+import { keyLanes } from '../../core/animation/lanes';
 import { openProjectFile } from '../../app/projectFile';
 import { framesToSeconds, secondsToFrames } from '../../core/model/time';
 import type { Asset, ObjectType, Rational, Scene, TimelineObject } from '../../core/model/types';
@@ -55,6 +64,7 @@ import { addMarker, addMarkerAtPlayhead } from '../../app/markerActions';
 import { addObjectFromPreset, canAddFromPreset } from '../../app/presetActions';
 import { usePresets } from '../../state/presets';
 import { markerSnapPoints } from '../../core/timeline/markers';
+import { KeyLaneHeaders, KeyLanes } from './KeyLanes';
 import { BeatGridLines, MarkerLines, RulerMarkers } from './Markers';
 import { SceneTabs } from './SceneTabs';
 import { Waveform } from './Waveform';
@@ -62,9 +72,12 @@ import {
   chooseTickInterval,
   formatRulerLabel,
   HEADER_W,
+  LANE_H,
   LAYER_H,
   MAX_PX_PER_FRAME,
   MIN_PX_PER_FRAME,
+  rowAtY,
+  rowTop,
   RULER_H,
 } from './geometry';
 import { t } from '../../i18n';
@@ -116,7 +129,7 @@ const ObjectItem = memo(function ObjectItem({
   fps,
   assetDuration,
   ghost,
-  row,
+  top,
 }: {
   obj: TimelineObject;
   label: string;
@@ -126,8 +139,8 @@ const ObjectItem = memo(function ObjectItem({
   fps: Rational;
   assetDuration: number;
   ghost?: { layer: number; start: number; length: number };
-  /** 表示する行（折りたたみを考えたレイヤーの位置） */
-  row: number;
+  /** 表示する行の上端 */
+  top: number;
 }) {
   const def = getObjectDef(obj.type);
   const start = ghost?.start ?? obj.start;
@@ -145,7 +158,7 @@ const ObjectItem = memo(function ObjectItem({
       data-object-id={obj.id}
       style={{
         left: start * ppf,
-        top: row * LAYER_H + 2,
+        top: top + 2,
         width,
         height: LAYER_H - 4,
         backgroundColor: def.color,
@@ -176,17 +189,8 @@ const ObjectItem = memo(function ObjectItem({
       {!ghost &&
         width > 24 &&
         objectKeyTimes(obj)
-          .filter((k) => k > 0)
-          .map((k) => (
-            <span
-              key={k}
-              className="tl-key"
-              data-key-time={k}
-              data-object-id={obj.id}
-              style={{ left: k * ppf }}
-              title={t('中間点（{0} フレーム目）：ドラッグで移動、クリックでその時刻へ', k)}
-            />
-          ))}
+          // 動きが付いていることの印。中身は、選ぶと下に出る行で見せる
+          .map((k) => <span key={k} className="tl-key" style={{ left: k * ppf }} />)}
     </div>
   );
 });
@@ -256,10 +260,21 @@ function Ruler({
   );
 }
 
-function LayerHeaders({ scene, rows }: { scene: Scene; rows: number[] }) {
+function LayerHeaders({
+  scene,
+  rows,
+  after,
+  children,
+}: {
+  scene: Scene;
+  rows: number[];
+  /** この位置の行の下に children をはさむ */
+  after?: number;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="tl-headers">
-      {rows.map((i) => {
+      {rows.map((i, rowNumber) => {
         const st = scene.layers.find((l) => l.index === i);
         const header = foldHeaderOf(scene.layers, i);
         const rename = () => {
@@ -280,88 +295,90 @@ function LayerHeaders({ scene, rows }: { scene: Scene; rows: number[] }) {
             setLayerFold(i, Math.min(count, MAX_LAYERS - i));
         };
         return (
-          <div
-            key={i}
-            className={`tl-layer-header ${st?.hidden ? 'hidden-layer' : ''} ${st?.locked ? 'locked-layer' : ''} ${header ? 'in-fold' : ''} ${st?.fold ? 'fold-header' : ''}`}
-            style={{ height: LAYER_H }}
-            data-layer={i}
-            onDoubleClick={rename}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openContextMenu(e.clientX, e.clientY, [
-                { label: t('名前を変更…'), action: rename },
-                {
-                  label: st?.hidden ? t('表示する') : t('非表示にする'),
-                  action: () => updateLayer(i, { hidden: !st?.hidden }),
-                },
-                {
-                  label: st?.locked ? t('ロックを解除') : t('ロックする'),
-                  action: () => updateLayer(i, { locked: !st?.locked }),
-                },
-                'separator',
-                { label: t('この位置にレイヤーを挿入'), action: () => insertLayerAt(i) },
-                { label: t('このレイヤーを削除（中身ごと）'), action: () => deleteLayerAt(i) },
-                { label: t('レイヤーの空白をすべて詰める'), action: () => packLayerAt(i) },
-                'separator',
-                {
-                  label: st?.fold ? t('まとめるレイヤー数を変更…') : t('下のレイヤーとまとめる…'),
-                  action: makeFold,
-                },
-                ...(st?.fold
-                  ? [
-                      {
-                        label: st.collapsed ? t('まとまりを開く') : t('まとまりを折りたたむ'),
-                        action: () => toggleLayerCollapsed(i),
-                      },
-                      { label: t('まとまりを解除'), action: () => setLayerFold(i, 0) },
-                    ]
-                  : []),
-              ]);
-            }}
-          >
-            {st?.fold ? (
+          <Fragment key={i}>
+            <div
+              className={`tl-layer-header ${st?.hidden ? 'hidden-layer' : ''} ${st?.locked ? 'locked-layer' : ''} ${header ? 'in-fold' : ''} ${st?.fold ? 'fold-header' : ''}`}
+              style={{ height: LAYER_H }}
+              data-layer={i}
+              onDoubleClick={rename}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                openContextMenu(e.clientX, e.clientY, [
+                  { label: t('名前を変更…'), action: rename },
+                  {
+                    label: st?.hidden ? t('表示する') : t('非表示にする'),
+                    action: () => updateLayer(i, { hidden: !st?.hidden }),
+                  },
+                  {
+                    label: st?.locked ? t('ロックを解除') : t('ロックする'),
+                    action: () => updateLayer(i, { locked: !st?.locked }),
+                  },
+                  'separator',
+                  { label: t('この位置にレイヤーを挿入'), action: () => insertLayerAt(i) },
+                  { label: t('このレイヤーを削除（中身ごと）'), action: () => deleteLayerAt(i) },
+                  { label: t('レイヤーの空白をすべて詰める'), action: () => packLayerAt(i) },
+                  'separator',
+                  {
+                    label: st?.fold ? t('まとめるレイヤー数を変更…') : t('下のレイヤーとまとめる…'),
+                    action: makeFold,
+                  },
+                  ...(st?.fold
+                    ? [
+                        {
+                          label: st.collapsed ? t('まとまりを開く') : t('まとまりを折りたたむ'),
+                          action: () => toggleLayerCollapsed(i),
+                        },
+                        { label: t('まとまりを解除'), action: () => setLayerFold(i, 0) },
+                      ]
+                    : []),
+                ]);
+              }}
+            >
+              {st?.fold ? (
+                <button
+                  type="button"
+                  className="layer-fold"
+                  title={st.collapsed ? t('まとまりを開く') : t('まとまりを折りたたむ')}
+                  aria-label={t(
+                    'レイヤー {0} のまとまりを{1}',
+                    i,
+                    st.collapsed ? t('開く') : t('折りたたむ'),
+                  )}
+                  aria-expanded={!st.collapsed}
+                  onClick={() => toggleLayerCollapsed(i)}
+                >
+                  {st.collapsed ? '▸' : '▾'}
+                </button>
+              ) : null}
               <button
                 type="button"
-                className="layer-fold"
-                title={st.collapsed ? t('まとまりを開く') : t('まとまりを折りたたむ')}
-                aria-label={t(
-                  'レイヤー {0} のまとまりを{1}',
-                  i,
-                  st.collapsed ? t('開く') : t('折りたたむ'),
-                )}
-                aria-expanded={!st.collapsed}
-                onClick={() => toggleLayerCollapsed(i)}
+                className={`layer-toggle ${st?.hidden ? 'off' : ''}`}
+                title={st?.hidden ? t('表示する') : t('非表示にする')}
+                aria-label={t('レイヤー {0} の表示切り替え', i)}
+                onClick={() => updateLayer(i, { hidden: !st?.hidden })}
               >
-                {st.collapsed ? '▸' : '▾'}
+                {st?.hidden ? '○' : '●'}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className={`layer-toggle ${st?.hidden ? 'off' : ''}`}
-              title={st?.hidden ? t('表示する') : t('非表示にする')}
-              aria-label={t('レイヤー {0} の表示切り替え', i)}
-              onClick={() => updateLayer(i, { hidden: !st?.hidden })}
-            >
-              {st?.hidden ? '○' : '●'}
-            </button>
-            <span className="layer-name" title={st?.name ?? `Layer ${i}`}>
-              {st?.name || `Layer ${i}`}
-            </span>
-            {st?.fold && st.collapsed ? (
-              <span className="fold-count" title={t('{0} レイヤーを折りたたみ中', st.fold)}>
-                +{st.fold}
+              <span className="layer-name" title={st?.name ?? `Layer ${i}`}>
+                {st?.name || `Layer ${i}`}
               </span>
-            ) : null}
-            <button
-              type="button"
-              className={`layer-toggle ${st?.locked ? 'on' : 'off'}`}
-              title={st?.locked ? t('ロックを解除') : t('ロックする')}
-              aria-label={t('レイヤー {0} のロック切り替え', i)}
-              onClick={() => updateLayer(i, { locked: !st?.locked })}
-            >
-              {st?.locked ? '🔒' : '🔓'}
-            </button>
-          </div>
+              {st?.fold && st.collapsed ? (
+                <span className="fold-count" title={t('{0} レイヤーを折りたたみ中', st.fold)}>
+                  +{st.fold}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                className={`layer-toggle ${st?.locked ? 'on' : 'off'}`}
+                title={st?.locked ? t('ロックを解除') : t('ロックする')}
+                aria-label={t('レイヤー {0} のロック切り替え', i)}
+                onClick={() => updateLayer(i, { locked: !st?.locked })}
+              >
+                {st?.locked ? '🔒' : '🔓'}
+              </button>
+            </div>
+            {rowNumber === after && children}
+          </Fragment>
         );
       })}
     </div>
@@ -409,10 +426,37 @@ export function Timeline() {
   const rowOf = (layer: number) =>
     rowIndex.get(layer) ?? rowIndex.get(foldHeaderOf(scene.layers, layer)?.index ?? 1) ?? 0;
   const layerAtRow = (row: number) => rows[Math.max(0, Math.min(rows.length - 1, row))];
-  const tracksHeight = rows.length * LAYER_H;
+  // 動きを付けたオブジェクトを 1 つだけ選んでいるとき、その下に値ごとの行を出す。
+  // 押している間に行が増減すると、つかんだものが指の下から逃げるので、離すまで変えない
+  const [pressedOwner, setPressedOwner] = useState<{ id: string | null } | null>(null);
+  const [constantsOpen, setConstantsOpen] = useState(false);
+  const ownerId = pressedOwner ? pressedOwner.id : selection.length === 1 ? selection[0] : null;
+  const owner = scene.objects.find((o) => o.id === ownerId && rowIndex.has(o.layer));
+  const lanes = useMemo(
+    () => (owner ? keyLanes(owner, constantsOpen) : []),
+    [owner, constantsOpen],
+  );
+  const gap =
+    owner && lanes.length > 0
+      ? { after: rowIndex.get(owner.layer)!, height: lanes.length * LANE_H }
+      : null;
+  const topOf = (layer: number) => rowTop(rowOf(layer), gap);
+  const tracksHeight = rows.length * LAYER_H + (gap?.height ?? 0);
   const selectedSet = new Set(selection);
   const lockedLayers = new Set(scene.layers.filter((l) => l.locked).map((l) => l.index));
   const hiddenLayers = new Set(scene.layers.filter((l) => l.hidden).map((l) => l.index));
+
+  // 開いた行が下に隠れるときは、見えるところまでスクロールする
+  const gapAfter = gap?.after;
+  const gapHeight = gap?.height ?? 0;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || gapAfter === undefined) return;
+    const bottom = (gapAfter + 1) * LAYER_H + gapHeight;
+    const visible = el.clientHeight - RULER_H;
+    if (bottom > el.scrollTop + visible)
+      el.scrollTop = Math.min(gapAfter * LAYER_H, bottom - visible);
+  }, [gapAfter, gapHeight]);
 
   const updateViewport = useCallback(() => {
     const el = scrollRef.current;
@@ -499,8 +543,21 @@ export function Timeline() {
       x,
       y,
       frame: Math.max(0, Math.round(x / ppf)),
-      layer: clampLayer(layerAtRow(Math.floor(y / LAYER_H))),
+      layer: clampLayer(layerAtRow(rowAtY(y, gap))),
     };
+  };
+
+  /** 離すまで、キーフレームの行の出し方を今のままにする */
+  const holdLanes = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    setPressedOwner({ id: gap ? (owner?.id ?? null) : null });
+    const release = () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      setPressedOwner(null);
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
   };
 
   const startObjectDrag = (e: React.PointerEvent, obj: TimelineObject) => {
@@ -602,42 +659,8 @@ export function Timeline() {
     target.addEventListener('pointercancel', up);
   };
 
-  /** 中間点（キーの時刻）のドラッグ */
-  const startKeyDrag = (e: React.PointerEvent, keyEl: HTMLElement) => {
-    const obj = scene.objects.find((o) => o.id === keyEl.dataset.objectId);
-    if (!obj) return;
-    const from = Number(keyEl.dataset.keyTime);
-    const origin = locate(e.clientX, e.clientY);
-    let to = from;
-    let dragged = false;
-    const target = e.currentTarget as HTMLElement;
-    target.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => {
-      const p = locate(ev.clientX, ev.clientY);
-      if (!dragged && Math.abs(p.x - origin.x) < 3) return;
-      dragged = true;
-      to = Math.min(obj.length - 1, Math.max(1, from + Math.round((p.x - origin.x) / ppf)));
-      keyEl.style.left = `${to * ppf}px`;
-    };
-    const up = () => {
-      target.removeEventListener('pointermove', move);
-      target.removeEventListener('pointerup', up);
-      if (dragged && !lockedLayers.has(obj.layer)) moveMidpointOf(obj.id, from, to);
-      else keyEl.style.left = `${from * ppf}px`;
-      setSelection([obj.id]);
-      seek(obj.start + to);
-    };
-    target.addEventListener('pointermove', move);
-    target.addEventListener('pointerup', up);
-  };
-
   const onTracksPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    const keyEl = (e.target as HTMLElement).closest<HTMLElement>('[data-key-time]');
-    if (keyEl) {
-      startKeyDrag(e, keyEl);
-      return;
-    }
     const objEl = (e.target as HTMLElement).closest<HTMLElement>('[data-object-id]');
     if (objEl) {
       const obj = scene.objects.find((o) => o.id === objEl.dataset.objectId);
@@ -658,8 +681,8 @@ export function Timeline() {
       setBand({ x0: origin.x, y0: origin.y, x1: p.x, y1: p.y });
       const f0 = Math.min(origin.x, p.x) / ppf;
       const f1 = Math.max(origin.x, p.x) / ppf;
-      const r0 = Math.floor(Math.min(origin.y, p.y) / LAYER_H);
-      const r1 = Math.floor(Math.max(origin.y, p.y) / LAYER_H);
+      const r0 = rowAtY(Math.min(origin.y, p.y), gap);
+      const r1 = rowAtY(Math.max(origin.y, p.y), gap);
       const hits = scene.objects
         .filter((o) => {
           const r = rowIndex.get(o.layer);
@@ -849,8 +872,8 @@ export function Timeline() {
   // 見えている範囲のオブジェクトだけ描く
   const visibleFrom = viewport.scrollLeft / ppf - 10;
   const visibleTo = (viewport.scrollLeft + viewport.width) / ppf + 10;
-  const visibleRowFrom = Math.floor(viewport.scrollTop / LAYER_H) - 1;
-  const visibleRowTo = Math.ceil((viewport.scrollTop + viewport.height) / LAYER_H) + 1;
+  const visibleRowFrom = rowAtY(viewport.scrollTop, gap) - 1;
+  const visibleRowTo = rowAtY(viewport.scrollTop + viewport.height, gap) + 1;
   const visibleObjects = scene.objects.filter((o) => {
     const g = ghost?.get(o.id);
     const start = g?.start ?? o.start;
@@ -932,11 +955,20 @@ export function Timeline() {
         >
           <div className="tl-corner" />
           <Ruler ppf={ppf} viewport={viewport} contentWidth={contentWidth} />
-          <LayerHeaders scene={scene} rows={rows} />
+          <LayerHeaders scene={scene} rows={rows} after={gap?.after}>
+            {owner && gap && (
+              <KeyLaneHeaders
+                obj={owner}
+                lanes={lanes}
+                onToggleConstants={() => setConstantsOpen((v) => !v)}
+              />
+            )}
+          </LayerHeaders>
           <div
             className="tl-tracks"
             ref={tracksRef}
             style={{ backgroundSize: `100% ${LAYER_H * 2}px` }}
+            onPointerDownCapture={holdLanes}
             onPointerDown={onTracksPointerDown}
             onContextMenu={onContextMenu}
             onDragOver={onDragOver}
@@ -944,6 +976,17 @@ export function Timeline() {
             onDrop={onDrop}
             data-testid="timeline-tracks"
           >
+            {gap && (
+              // 行がずれた分、しま模様も続きから描く
+              <div
+                className="tl-rows-below"
+                style={{
+                  top: rowTop(gap.after + 1, gap),
+                  backgroundSize: `100% ${LAYER_H * 2}px`,
+                  backgroundPositionY: ((gap.after + 1) % 2) * -LAYER_H,
+                }}
+              />
+            )}
             {scene.beatGrid?.visible && (
               <BeatGridLines
                 grid={scene.beatGrid}
@@ -960,7 +1003,7 @@ export function Timeline() {
                 <div
                   key={`h${l}`}
                   className="tl-hidden-row"
-                  style={{ top: rowOf(l) * LAYER_H, height: LAYER_H }}
+                  style={{ top: topOf(l), height: LAYER_H }}
                 />
               ))}
             {visibleObjects.map((o) => (
@@ -974,15 +1017,29 @@ export function Timeline() {
                 fps={fps}
                 assetDuration={assets.find((a) => a.id === o.assetId)?.durationSec ?? 0}
                 ghost={ghost?.get(o.id)}
-                row={rowOf(ghost?.get(o.id)?.layer ?? o.layer)}
+                top={topOf(ghost?.get(o.id)?.layer ?? o.layer)}
               />
             ))}
+            {owner && gap && (
+              <KeyLanes
+                key={owner.id}
+                obj={owner}
+                lanes={lanes}
+                ppf={ppf}
+                fps={fps}
+                from={visibleFrom}
+                to={visibleTo}
+                top={(gap.after + 1) * LAYER_H}
+                locked={lockedLayers.has(owner.layer)}
+                onSeek={seek}
+              />
+            )}
             {dropTarget && (
               <div
                 className="tl-drop-marker"
                 style={{
                   left: dropTarget.frame * ppf,
-                  top: rowOf(dropTarget.layer) * LAYER_H,
+                  top: topOf(dropTarget.layer),
                   height: LAYER_H,
                 }}
               />

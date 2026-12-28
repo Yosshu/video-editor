@@ -56,7 +56,7 @@ test('グループ制御で下のレイヤーをまとめて動かす', async ({
 test('時間制御で静止させる', async ({ page }) => {
   await addAt(page, '図形を追加', 2);
   await seekRuler(page, 1);
-  await page.getByRole('button', { name: 'Xのキーフレーム' }).click();
+  await page.getByRole('button', { name: 'Xに動きを付ける' }).click();
   await spin(page, 'X').fill('-600');
   await seekRuler(page, 30 * 4 + 1);
   await spin(page, 'X').fill('600');

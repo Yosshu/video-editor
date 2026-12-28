@@ -2,10 +2,31 @@ import { fpsValue } from '../../core/model/time';
 import type { Rational } from '../../core/model/types';
 
 export const LAYER_H = 30;
+/** キーフレームの行の高さ */
+export const LANE_H = 46;
 export const HEADER_W = 132;
 export const RULER_H = 26;
 export const MIN_PX_PER_FRAME = 0.02;
 export const MAX_PX_PER_FRAME = 40;
+
+/** 行 after のすぐ下に開いた、キーフレームの行のためのすき間 */
+export interface RowGap {
+  after: number;
+  height: number;
+}
+
+/** 行の上端の位置 */
+export function rowTop(row: number, gap: RowGap | null): number {
+  return row * LAYER_H + (gap && row > gap.after ? gap.height : 0);
+}
+
+/** 縦の位置にある行（すき間の中は、すぐ上の行とみなす） */
+export function rowAtY(y: number, gap: RowGap | null): number {
+  if (!gap) return Math.floor(y / LAYER_H);
+  const gapTop = (gap.after + 1) * LAYER_H;
+  if (y < gapTop) return Math.floor(y / LAYER_H);
+  return y < gapTop + gap.height ? gap.after : Math.floor((y - gap.height) / LAYER_H);
+}
 
 /** 目盛りの間隔（フレーム）を、画面上でおよそ minPx 以上空くように選ぶ */
 export function chooseTickInterval(
