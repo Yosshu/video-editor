@@ -17,7 +17,7 @@ export function cropSize(value: number): number {
 }
 
 /** 制御オブジェクト（グループ・カメラ）が、そのオブジェクトにかかる時間があるか */
-function covers(control: TimelineObject, obj: TimelineObject): boolean {
+export function covers(control: TimelineObject, obj: TimelineObject): boolean {
   const range = Number(control.params.range ?? 0);
   return (
     obj.layer > control.layer &&

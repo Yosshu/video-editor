@@ -555,8 +555,6 @@ export const EN: Record<string, string> = {
   プロジェクトの設定: 'Project settings',
   適用: 'Apply',
   '{0} fps（現在）': '{0} fps (current)',
-  '解像度を変えても、オブジェクトの位置（画面の中央が原点）と大きさはそのままです。背景色はすぐに反映されます。':
-    "Changing the resolution keeps each object's position (origin at the center of the screen) and size. The background color applies immediately.",
   '前回の編集を復元しますか？': 'Restore your previous edit?',
   復元しない: "Don't restore",
   復元する: 'Restore',
@@ -647,9 +645,6 @@ export const EN: Record<string, string> = {
   レイヤー: 'Layer',
   設定: 'Settings',
   '{0} 個選択中（先頭を表示）': '{0} selected (showing the first)',
-  'タイムラインのオブジェクトを選ぶと、ここで設定を変更できます。':
-    'Select an object on the timeline to change its settings here.',
-  サンプリングレート: 'Sample rate',
   左右にドラッグして値を変更: 'Drag left or right to change the value',
   '{0}（スライダー）': '{0} (slider)',
   '{0}（コード）': '{0} (code)',
@@ -945,4 +940,19 @@ export const EN: Record<string, string> = {
   '同じ時刻のキーフレームを、ほかの値の分も一緒に動かす':
     'Move keyframes of all values at the same time together',
   '{0} 秒の{1}': '{1} at {0} s',
+  '位置や大きさを式で決めている {0} 個のオブジェクトは、拡大・縮小できませんでした。':
+    '{0} object(s) whose position or size is set by an expression could not be scaled.',
+  動画全体の設定: 'Video settings',
+  '中身も一緒に拡大・縮小する': 'Scale the contents too',
+  '解像度を変えると、中身もはみ出さないように拡大・縮小します。':
+    'Changing the resolution also scales the contents to fit.',
+  '解像度を変えても、中身の大きさは変わりません。中心を固定して、映る範囲だけが変わります。':
+    'Changing the resolution keeps the contents at the same size. Only the visible area changes, around the center.',
+  '解像度は、映像の中心を固定して変わります。背景色はすぐに反映されます。':
+    'The resolution changes around the center of the video. The background color is applied immediately.',
+  'オブジェクトの位置と長さ、キーフレームなどを、新しいフレームレートに換算しました。「元に戻す」で戻せます。':
+    'Object positions, lengths, keyframes and so on were converted to the new frame rate. You can undo this.',
+  'そのほかの設定（音声のサンプリングレート）…': 'Other settings (audio sample rate)…',
+  'タイムラインの動画や文字などを選ぶと、ここがその設定に切り替わります。':
+    'Select a video, text, or other object on the timeline to show its settings here.',
 };

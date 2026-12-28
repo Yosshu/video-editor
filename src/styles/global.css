@@ -692,19 +692,40 @@ textarea {
   margin-top: 6px;
 }
 
-.project-summary {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 0 8px;
+.project-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px;
 }
-
-.project-summary dt {
-  color: var(--text-dim);
+.project-panel .field-label {
+  display: block;
+  margin-bottom: 4px;
 }
-
-.project-summary dd {
+.project-panel select {
+  width: 100%;
+}
+.project-panel .inline {
+  margin-top: 6px;
+}
+.project-panel .link-button {
+  align-self: flex-start;
+}
+.scale-contents label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.project-panel .scale-contents {
+  margin-top: 8px;
+}
+.scale-contents .hint {
+  margin: 4px 0 0;
+}
+.project-panel .empty-hint {
   margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
 }
 
 /* ---------- タイムライン ---------- */

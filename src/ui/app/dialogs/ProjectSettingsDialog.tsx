@@ -5,6 +5,7 @@ import { RESOLUTION_PRESETS } from '../../../core/project/factory';
 import { useEditor } from '../../../state/store';
 import { closeDialog, useUi } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { ScaleContentsCheck } from '../../common/ScaleContentsCheck';
 import { t } from '../../../i18n';
 
 /** プロジェクトの設定。解像度・フレームレート・サンプリングレートは「適用」で反映する */
@@ -17,6 +18,8 @@ export function ProjectSettingsDialog() {
       ?.label ?? 'current';
   const [fpsLabel, setFpsLabel] = useState(currentFps);
   const [sampleRate, setSampleRate] = useState(settings.sampleRate);
+
+  const scaleContents = useUi((s) => s.scaleContents);
 
   const fps = FPS_PRESETS.find((p) => p.label === fpsLabel)?.fps ?? settings.fps;
   const fpsChanged = fps.num !== settings.fps.num || fps.den !== settings.fps.den;
@@ -42,6 +45,7 @@ export function ProjectSettingsDialog() {
       height: Math.round(height),
       fps,
       sampleRate,
+      scaleContents,
     });
     closeDialog();
   };
@@ -111,6 +115,8 @@ export function ProjectSettingsDialog() {
           />
           <span>px</span>
         </div>
+        <span />
+        <ScaleContentsCheck />
         <label htmlFor="ps-fps">{t('フレームレート')}</label>
         <select id="ps-fps" value={fpsLabel} onChange={(e) => setFpsLabel(e.target.value)}>
           {currentFps === 'current' && (
@@ -142,9 +148,7 @@ export function ProjectSettingsDialog() {
         />
       </div>
       <p className="hint">
-        {t(
-          '解像度を変えても、オブジェクトの位置（画面の中央が原点）と大きさはそのままです。背景色はすぐに反映されます。',
-        )}
+        {t('解像度は、映像の中心を固定して変わります。背景色はすぐに反映されます。')}
       </p>
     </Dialog>
   );

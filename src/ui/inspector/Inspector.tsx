@@ -54,6 +54,7 @@ import { pickFilesWithInput } from '../../storage/filePicker';
 import { currentScene, getState, setPlayhead, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { EaseEditor } from './EaseEditor';
+import { ProjectPanel } from './ProjectPanel';
 import {
   BoolField,
   ColorField,
@@ -890,36 +891,17 @@ function ObjectInspector({ obj }: { obj: TimelineObject }) {
 export function Inspector() {
   const selection = useEditor((s) => s.selection);
   const obj = useEditor((s) => currentScene(s).objects.find((o) => o.id === s.selection[0]));
-  const settings = useEditor((s) => s.project.settings);
 
   return (
     <section className="panel inspector" aria-label={t('設定')}>
       <header className="panel-header">
-        <h2>{t('設定')}</h2>
+        <h2>{obj ? t('設定') : t('動画全体の設定')}</h2>
         {selection.length > 1 && (
           <span className="dim">{t('{0} 個選択中（先頭を表示）', selection.length)}</span>
         )}
       </header>
       <div className="panel-body">
-        {obj ? (
-          <ObjectInspector key={obj.id} obj={obj} />
-        ) : (
-          <div className="inspector-content">
-            <p className="empty-hint">
-              {t('タイムラインのオブジェクトを選ぶと、ここで設定を変更できます。')}
-            </p>
-            <dl className="project-summary">
-              <dt>{t('解像度')}</dt>
-              <dd>
-                {settings.width} × {settings.height}
-              </dd>
-              <dt>{t('フレームレート')}</dt>
-              <dd>{Math.round(fpsValue(settings.fps) * 1000) / 1000} fps</dd>
-              <dt>{t('サンプリングレート')}</dt>
-              <dd>{settings.sampleRate} Hz</dd>
-            </dl>
-          </div>
-        )}
+        {obj ? <ObjectInspector key={obj.id} obj={obj} /> : <ProjectPanel />}
       </div>
     </section>
   );

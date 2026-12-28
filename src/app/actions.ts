@@ -7,9 +7,11 @@ import type {
   ParamValue,
   Rational,
   TimelineObject,
+  Project,
 } from '../core/model/types';
 import { convertFrameRate, frameConverter } from '../core/project/convert';
 import { createObject } from '../core/project/factory';
+import { scaleProjectContents } from '../core/project/scaleContents';
 import { cropSize, shiftSceneForCrop, type CropRect } from '../core/project/crop';
 import {
   findFreeStart,
@@ -340,28 +342,50 @@ export function cropProject(rect: CropRect): number {
   return skipped;
 }
 
+/**
+ * プロジェクトの設定を変える。解像度は画面の中央を固定して変わり、中身の位置と大きさはそのまま。
+ * scaleContents なら、中身も画面に合わせて拡大・縮小する
+ */
 export function updateProjectSettings(patch: {
   backgroundColor?: string;
   width?: number;
   height?: number;
   fps?: Rational;
   sampleRate?: number;
+  scaleContents?: boolean;
 }): void {
   const state = getState();
   const old = state.project.settings;
   const fpsChanged =
     patch.fps !== undefined && (patch.fps.num !== old.fps.num || patch.fps.den !== old.fps.den);
-  commit(t('プロジェクト設定の変更'), (draft) => {
+  let skipped = 0;
+  const recipe = (draft: Project) => {
     // フレームレートを変えるときは、すべての時間を換算する
     if (fpsChanged) convertFrameRate(draft, patch.fps!);
-    const { fps: _fps, ...rest } = patch;
+    const { fps: _fps, scaleContents, ...rest } = patch;
     Object.assign(draft.settings, rest);
     if (patch.width || patch.height) {
       for (const s of draft.scenes) {
         s.width = draft.settings.width;
         s.height = draft.settings.height;
       }
+      if (scaleContents) skipped = scaleProjectContents(draft, old, draft.settings);
     }
-  });
+  };
+  // 背景色は、色を選んでいる間に続けて変わるので 1 つの操作にまとめる
+  const onlyColor = Object.keys(patch).join() === 'backgroundColor';
+  commit(
+    t('プロジェクト設定の変更'),
+    recipe,
+    onlyColor ? { mergeKey: 'project:backgroundColor' } : {},
+  );
+  if (skipped > 0) {
+    notify(
+      t(
+        '位置や大きさを式で決めている {0} 個のオブジェクトは、拡大・縮小できませんでした。',
+        skipped,
+      ),
+    );
+  }
   if (fpsChanged) setPlayhead(frameConverter(old.fps, patch.fps!)(state.playhead));
 }

@@ -61,7 +61,7 @@ test('連番画像を 1 本の動画として読み込み、透明度も残す',
   await page.getByRole('button', { name: '連番画像…' }).click();
   await (await chooser).setFiles(files.reverse());
   await expect(page.getByText('10 枚の画像を')).toBeVisible();
-  await page.getByLabel('フレームレート').fill('10');
+  await page.getByRole('dialog').getByLabel('フレームレート').fill('10');
   await page.getByRole('button', { name: '読み込む' }).click();
   await expect(page.locator('.asset-item')).toHaveCount(1, { timeout: 30_000 });
   await expect(page.locator('.asset-item')).toContainText('frame_1-10.webm');
@@ -88,7 +88,7 @@ test('連番画像から作った動画は、再読み込みしてもブラウ�
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '連番画像…' }).click();
   await (await chooser).setFiles(files);
-  await page.getByLabel('フレームレート').fill('10');
+  await page.getByRole('dialog').getByLabel('フレームレート').fill('10');
   await page.getByRole('button', { name: '読み込む' }).click();
   await expect(page.locator('.asset-item')).toHaveCount(1, { timeout: 30_000 });
   await addAssetToTimeline(page.locator('.asset-item').first());
