@@ -588,11 +588,13 @@ textarea {
   min-width: 0;
 }
 
-.type-badge {
-  padding: 2px 8px;
-  border-radius: 3px;
-  font-size: 12px;
-  color: #fff;
+/* 種類の名前。左の線はタイムラインの帯と同じ色（塗りつぶすとボタンに見えるため線だけにする） */
+.object-type {
+  flex: none;
+  padding-left: 8px;
+  border-left: 4px solid;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .asset-ref {

@@ -738,7 +738,7 @@ function ObjectInspector({ obj }: { obj: TimelineObject }) {
   return (
     <div className="inspector-content">
       <div className="inspector-title">
-        <span className="type-badge" style={{ background: def.color }}>
+        <span className="object-type" style={{ borderColor: def.color }}>
           {t(def.label)}
         </span>
         {asset && (
