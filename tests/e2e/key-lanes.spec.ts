@@ -174,7 +174,7 @@ test('吸着が有効なら再生位置に吸着し、無効なら吸着しな�
   await expect(keys(page).nth(1)).toHaveAttribute('data-at', '60');
   await page.keyboard.press('Control+z');
   await seekFrame(page, 60);
-  await page.getByLabel('吸着').uncheck();
+  await page.locator('.timeline-toolbar').getByLabel('吸着').uncheck();
   await dragTo(29 * 4);
   await expect(keys(page).nth(1)).toHaveAttribute('data-at', '59');
 });

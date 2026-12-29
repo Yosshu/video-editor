@@ -90,6 +90,8 @@ function trimValues(trim: Trim): Record<string, number> {
 }
 
 export interface HandleDrag {
+  /** 位置をずらせず、座標の点を固定したまま大きさが変わるか */
+  fixed: boolean;
   /** 大きさを変える。step なら切りのよい値にそろえ、fromCenter なら中心を固定する */
   resize(dx: number, dy: number, options: { step: boolean; fromCenter: boolean }): void;
   /** つまみの側の辺を切る（内側へ動かすと切れ、外側へ動かすと戻る） */
@@ -133,18 +135,20 @@ export function startHandleDrag(item: ComposedItem, dir: HandleDir): HandleDrag 
   const anchor = item.anchor ?? { hx: 0, hy: 0 };
   const positionFixed = isExpression(start.params.x) || isExpression(start.params.y);
 
+  // 大きさがアニメーションしているときに位置もずらすと、ほかの時刻の見え方まで変わるので、座標の点を固定する
+  const corner = dir.hx !== 0 && dir.hy !== 0;
+  const sized = findParamDef(start.type, 'width') !== undefined;
+  const ids = corner
+    ? ['scale']
+    : dir.hx !== 0
+      ? [sized ? 'width' : 'scaleX']
+      : [sized ? 'height' : 'scaleY'];
+  const id = ids[0];
+  const fixed = positionFixed || isAnimated(start.params[id]);
+
   return {
+    fixed,
     resize(dx, dy, { step, fromCenter }) {
-      // 大きさがアニメーションしているときに位置もずらすと、ほかの時刻の見え方まで変わるので、座標の点を固定する
-      const corner = dir.hx !== 0 && dir.hy !== 0;
-      const sized = findParamDef(start.type, 'width') !== undefined;
-      const ids = corner
-        ? ['scale']
-        : dir.hx !== 0
-          ? [sized ? 'width' : 'scaleX']
-          : [sized ? 'height' : 'scaleY'];
-      const id = ids[0];
-      const fixed = positionFixed || isAnimated(start.params[id]);
       const centered = fromCenter || fixed;
       const { fx, fy } = resizeFactors(box, dir, ...toOwn(dx, dy), centered);
       const f = corner || dir.hx !== 0 ? fx : fy;

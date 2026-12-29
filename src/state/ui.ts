@@ -29,6 +29,8 @@ export interface UiState {
   contextMenu: { x: number; y: number; items: (ContextMenuItem | 'separator')[] } | null;
   /** タイムラインの吸着 */
   snap: boolean;
+  /** プレビューで動かすとき、画面やほかのオブジェクトにそろえるか */
+  previewSnap: boolean;
   /** プレビューの補助表示 */
   previewGuides: { grid: boolean; safeArea: boolean };
   /** 解像度を変えるとき、中身も一緒に拡大・縮小するか */
@@ -47,6 +49,7 @@ export const useUi = create<UiState>(() => ({
   busy: null,
   contextMenu: null,
   snap: true,
+  previewSnap: true,
   previewGuides: { grid: false, safeArea: false },
   scaleContents: false,
   crop: false,

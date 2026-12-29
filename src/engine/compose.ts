@@ -60,10 +60,12 @@ export interface MediaProvider {
 export interface ComposedItem {
   objectId: string;
   layer: number;
-  /** 操作用の枠（テキストは、縁取りや影の余白を除いた大きさ） */
+  /** 操作用の枠（テキスト・図形は、周りの余白を除いた大きさ） */
   draw: DrawItem;
   /** 座標の点の場所（テキストだけ） */
   anchor?: HandleDir;
+  /** グループ制御でかかっている拡大（倍率）と回転（度） */
+  outer: { scale: number; rotation: number };
   /** トリミング中だけ：切る前の全体（draw は切った後の範囲） */
   full?: DrawItem;
 }
@@ -338,6 +340,7 @@ export class Compositor {
         const raster = this.rasters.get(id, key, () => rasterizeShape(p, rs));
         return {
           ...base,
+          frame: { width: Math.max(1, Number(p.width)), height: Math.max(1, Number(p.height)) },
           source: raster.canvas,
           version: raster,
           mipmap: true,
@@ -514,6 +517,7 @@ export class Compositor {
         continue;
       }
       // グループ制御：内側（レイヤー番号の大きい方）から順に変換をかける
+      const outer = { scale: 1, rotation: 0 };
       for (let i = groups.length - 1; i >= 0; i--) {
         const g = groups[i];
         if (!inRange(g, layer)) continue;
@@ -523,6 +527,8 @@ export class Compositor {
         draw.x = g.x + x * Math.cos(r) - y * Math.sin(r);
         draw.y = g.y + x * Math.sin(r) + y * Math.cos(r);
         draw.rotation += g.rotation;
+        outer.scale *= g.scale;
+        outer.rotation += g.rotation;
         draw.scaleX *= g.scale;
         draw.scaleY *= g.scale;
         draw.opacity *= g.opacity;
@@ -543,7 +549,8 @@ export class Compositor {
         objectId: item.object.id,
         layer,
         draw: draw.frame ? { ...draw, width: draw.frame.width, height: draw.frame.height } : draw,
-        ...(draw.frame ? { anchor: draw.frame.anchor } : {}),
+        outer,
+        ...(draw.frame?.anchor ? { anchor: draw.frame.anchor } : {}),
         ...(full ? { full } : {}),
       };
       if (p.clipUpper === true) {

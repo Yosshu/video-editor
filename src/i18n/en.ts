@@ -598,7 +598,6 @@ export const EN: Record<string, string> = {
   ファイル: 'File',
   編集ファイルを開く: 'Open project file',
   'Alt + ドラッグ': 'Alt + drag',
-  タイムラインで吸着せずに移動: 'Move on the timeline without snapping',
   'Ctrl + ホイール': 'Ctrl + wheel',
   タイムラインの拡大縮小: 'Zoom the timeline',
   'Shift + ドラッグ（プレビュー）': 'Shift + drag (preview)',
@@ -980,4 +979,7 @@ export const EN: Record<string, string> = {
   右上: 'Top right',
   左下: 'Bottom left',
   右下: 'Bottom right',
+  '動かすときに、画面の端・中央やほかのオブジェクトにそろえる':
+    'Align to the frame edges, center, and other objects while dragging',
+  '吸着せずに移動（タイムライン・プレビュー）': 'Move without snapping (timeline and preview)',
 };

@@ -22,6 +22,7 @@ export function TransportBar({ quality, onQuality }: Props) {
   const playing = useEditor((s) => s.playing);
   const autoScale = usePreviewStats((s) => s.scale);
   const guides = useUi((s) => s.previewGuides);
+  const snap = useUi((s) => s.previewSnap);
   const timecode = useEditor((s) => formatTimecode(s.playhead, s.project.settings.fps));
   const total = useEditor((s) =>
     formatTimecode(sceneDuration(currentScene(s)), s.project.settings.fps),
@@ -84,6 +85,14 @@ export function TransportBar({ quality, onQuality }: Props) {
       </span>
       <LevelMeter />
       <span className="guide-toggles">
+        <label title={t('動かすときに、画面の端・中央やほかのオブジェクトにそろえる')}>
+          <input
+            type="checkbox"
+            checked={snap}
+            onChange={(e) => useUi.setState({ previewSnap: e.target.checked })}
+          />
+          {t('吸着')}
+        </label>
         <label title={t('三分割線と中心を表示')}>
           <input
             type="checkbox"

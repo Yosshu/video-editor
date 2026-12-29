@@ -3,6 +3,15 @@ import { localFrameOf, setParamAtPlayhead } from '../../app/animationActions';
 import { startHandleDrag } from '../../app/transformActions';
 import { valueAt } from '../../core/animation/interpolate';
 import { canTrim } from '../../core/objects/definitions';
+import {
+  boundsOf,
+  linesOf,
+  matchingLines,
+  moveRect,
+  snapMove,
+  snapResize,
+  type AlignLine,
+} from '../../core/objects/align';
 import { handleCursor, rotate, type HandleDir } from '../../core/objects/geometry';
 import type { ComposedItem } from '../../engine/compose';
 import { PreviewEngine } from '../../engine/preview/PreviewEngine';
@@ -30,6 +39,10 @@ const CROP_VIEW_SCALE = 0.6;
 const TRIM_MARGIN = 52;
 /** 辺がこれより短いと、中央のつまみは角と重なるので出さない（px） */
 const MIN_EDGE = 40;
+
+/** 吸着する距離と、クリックをドラッグとみなす距離（px） */
+const SNAP_PX = 6;
+const DRAG_PX = 3;
 
 interface Size {
   width: number;
@@ -83,6 +96,35 @@ function hitTest(items: ComposedItem[], x: number, y: number): ComposedItem | nu
   return null;
 }
 
+/** 吸着先の線：画面と、見えているほかのオブジェクトの両端・中央（表示中なら補助線も） */
+function snapLines(
+  items: ComposedItem[],
+  movingId: string,
+  sceneW: number,
+  sceneH: number,
+  guides: { grid: boolean; safeArea: boolean },
+): AlignLine[] {
+  const inset = (k: number) => ({
+    left: sceneW * (k - 0.5),
+    right: sceneW * (0.5 - k),
+    top: sceneH * (k - 0.5),
+    bottom: sceneH * (0.5 - k),
+  });
+  const screen = inset(0);
+  const full = (line: AlignLine): AlignLine =>
+    line.axis === 'x'
+      ? { ...line, from: screen.top, to: screen.bottom }
+      : { ...line, from: screen.left, to: screen.right };
+  return [
+    ...linesOf(screen),
+    ...(guides.grid ? linesOf(inset(1 / 3)).map(full) : []),
+    ...(guides.safeArea ? [0.035, 0.05].flatMap((k) => linesOf(inset(k)).map(full)) : []),
+    ...items
+      .filter((i) => i.objectId !== movingId && i.draw.opacity > 0 && !i.draw.camera)
+      .flatMap((i) => linesOf(boundsOf(corners(i)))),
+  ];
+}
+
 export function PreviewPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -95,6 +137,9 @@ export function PreviewPanel() {
   const quality = useEditor((s) => s.previewQuality);
   const [error, setError] = useState<string | null>(null);
   const guides = useUi((s) => s.previewGuides);
+  const snapEnabled = useUi((s) => s.previewSnap);
+  /** ドラッグ中に、そろっている所へ出す線 */
+  const [alignLines, setAlignLines] = useState<AlignLine[]>([]);
   const crop = useUi((s) => s.crop);
   const trim = useUi((s) => s.trim);
   const playing = useEditor((s) => s.playing);
@@ -180,6 +225,8 @@ export function PreviewPanel() {
     const [sx, sy] = toScene(e.clientX, e.clientY);
     const state = getState();
     const scene = currentScene(state);
+    const pxToScene = sceneW / rect.width;
+    const threshold = SNAP_PX * pxToScene;
 
     // 拡大・回転のハンドル
     const handle = (e.target as Element).closest<SVGElement>('[data-handle]');
@@ -210,16 +257,44 @@ export function PreviewPanel() {
         // Ctrl（⌘）を押しながらなら、その場でトリミングする
         const momentary = kind === 'size' && (e.ctrlKey || e.metaKey) && canTrim(obj.type);
         if (momentary) useUi.setState({ trim: { objectId: obj.id, momentary: true } });
+        // 傾いているものや、引いた辺がポインターに付いてこないものは吸着させない
+        const offCenter = item.anchor && (item.anchor.hx !== 0 || item.anchor.hy !== 0);
+        const canSnap =
+          snapEnabled &&
+          kind === 'size' &&
+          !momentary &&
+          item.draw.rotation % 360 === 0 &&
+          !item.draw.camera &&
+          !(drag.fixed && offCenter);
+        const lines = canSnap ? snapLines(items, obj.id, sceneW, sceneH, guides) : [];
+        const bounds = boundsOf(corners(item));
         track(
           e.currentTarget,
           e.pointerId,
           (ev) => {
             const [mx, my] = toScene(ev.clientX, ev.clientY);
+            // Shift（切りのよい値）と Ctrl・⌘ を押している間は吸着させない
+            if (canSnap && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+              const snapped = snapResize(
+                bounds,
+                dir,
+                mx - sx,
+                my - sy,
+                ev.altKey || drag.fixed,
+                lines,
+                threshold,
+              );
+              setAlignLines(matchingLines(snapped.rect, lines, 0.5));
+              drag.resize(snapped.dx, snapped.dy, { step: false, fromCenter: ev.altKey });
+              return;
+            }
+            setAlignLines([]);
             if (kind === 'trim-pan') drag.pan(mx - sx, my - sy);
             else if (kind === 'trim' || momentary) drag.trim(mx - sx, my - sy);
             else drag.resize(mx - sx, my - sy, { step: ev.shiftKey, fromCenter: ev.altKey });
           },
           () => {
+            setAlignLines([]);
             if (momentary) useUi.setState({ trim: null });
           },
         );
@@ -254,18 +329,41 @@ export function PreviewPanel() {
     const local = localFrameOf(obj, state.playhead);
     const startX = valueAt(obj.params.x, local, 0);
     const startY = valueAt(obj.params.y, local, 0);
-    track(e.currentTarget, e.pointerId, (ev) => {
-      const [mx, my] = toScene(ev.clientX, ev.clientY);
-      let dx = mx - sx;
-      let dy = my - sy;
-      if (ev.shiftKey) {
+    const lines =
+      snapEnabled && !hit.draw.camera
+        ? snapLines(engineRef.current?.lastItems ?? items, obj.id, sceneW, sceneH, guides)
+        : [];
+    const bounds = boundsOf(corners(hit));
+    let moved = false;
+    track(
+      e.currentTarget,
+      e.pointerId,
+      (ev) => {
+        // 押しただけのわずかなずれで、吸着して動いてしまわないようにする
+        if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < DRAG_PX) return;
+        moved = true;
+        const [mx, my] = toScene(ev.clientX, ev.clientY);
+        let dx = mx - sx;
+        let dy = my - sy;
         // Shift で水平・垂直方向に限定
-        if (Math.abs(dx) > Math.abs(dy)) dy = 0;
-        else dx = 0;
-      }
-      setParamAtPlayhead(obj.id, 'x', Math.round(startX + dx));
-      setParamAtPlayhead(obj.id, 'y', Math.round(startY + dy));
-    });
+        const lockX = ev.shiftKey && Math.abs(dx) <= Math.abs(dy);
+        const lockY = ev.shiftKey && !lockX;
+        if (lockX) dx = 0;
+        if (lockY) dy = 0;
+        // Alt（または Ctrl・⌘）を押している間は吸着させない
+        const active = ev.altKey || ev.ctrlKey || ev.metaKey ? [] : lines;
+        const [ox, oy] = snapMove(moveRect(bounds, dx, dy), active, threshold);
+        if (!lockX) dx += ox;
+        if (!lockY) dy += oy;
+        setAlignLines(matchingLines(moveRect(bounds, dx, dy), active, 0.5));
+        // グループ制御で拡大・回転しているときは、移動量をオブジェクト自身の座標に直す
+        const [ownX, ownY] = rotate(dx, dy, -hit.outer.rotation);
+        const k = hit.outer.scale || 1;
+        setParamAtPlayhead(obj.id, 'x', Math.round(startX + ownX / k));
+        setParamAtPlayhead(obj.id, 'y', Math.round(startY + ownY / k));
+      },
+      () => setAlignLines([]),
+    );
   };
 
   // 画面の範囲を決めている間は、オブジェクトの選択の枠を出さない
@@ -404,6 +502,22 @@ export function PreviewPanel() {
                       .join(' ')}
                   />
                 ))}
+                {alignLines.map((l) => {
+                  const [x1, y1] =
+                    l.axis === 'x' ? toScreen(l.pos, l.from) : toScreen(l.from, l.pos);
+                  const [x2, y2] = l.axis === 'x' ? toScreen(l.pos, l.to) : toScreen(l.to, l.pos);
+                  return (
+                    <line
+                      key={`${l.axis}${l.pos}`}
+                      className="align-line"
+                      data-axis={l.axis}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                    />
+                  );
+                })}
                 {trimming && !singleLocked && (
                   <TrimFrame item={trimming} toScreen={toScreen} scale={displayW / sceneW} />
                 )}

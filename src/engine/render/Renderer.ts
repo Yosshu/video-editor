@@ -57,8 +57,8 @@ export interface DrawItem {
   /** 0〜1 */
   opacity: number;
   blend: BlendMode;
-  /** テキスト：縁取りや影の余白を除いた大きさと、座標の点の場所（中心は同じ） */
-  frame?: { width: number; height: number; anchor: HandleDir };
+  /** テキスト・図形：周りの余白（縁取りや影など）を除いた大きさ（中心は同じ）と、テキストの座標の点の場所 */
+  frame?: { width: number; height: number; anchor?: HandleDir };
   /** 素材のテクスチャ座標の変換（動画の回転メタデータなど）。省略時は等倍 */
   uvMatrix?: Mat3;
   /** トリミングする前の大きさとテクスチャ座標（width・height・uvMatrix はトリミングした後のもの） */

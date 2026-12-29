@@ -559,6 +559,7 @@ textarea {
 
 .transport {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   padding: 4px 8px;
@@ -1689,6 +1690,13 @@ kbd {
   stroke-dasharray: 4 4;
 }
 
+/* 吸着して、そろっている所の線 */
+.align-line {
+  stroke: #ff4d8d;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
 .guide-toggles {
   display: flex;
   gap: 10px;
@@ -1697,6 +1705,7 @@ kbd {
 }
 
 .guide-toggles label {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 4px;
