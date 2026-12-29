@@ -1,5 +1,6 @@
 import type { Project } from '../model/types';
 import { projectSchema } from '../schema/projectSchema';
+import { escapeTags } from '../text/tags';
 import { FORMAT_ID, FORMAT_VERSION } from './factory';
 import { t } from '../../i18n';
 
@@ -15,11 +16,32 @@ export interface ParseResult {
 
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
+/** 検証する前のデータなので、思った形でなければそのまま返す */
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const mapList = (
+  list: unknown,
+  fn: (item: Record<string, unknown>) => Record<string, unknown>,
+): unknown => (Array.isArray(list) ? list.map((v) => (isRecord(v) ? fn(v) : v)) : list);
+
+const escapeSceneText = (scene: Record<string, unknown>) => ({
+  ...scene,
+  objects: mapList(scene.objects, (o) =>
+    o.type === 'text' && isRecord(o.params) && typeof o.params.text === 'string'
+      ? { ...o, params: { ...o.params, text: escapeTags(o.params.text) } }
+      : o,
+  ),
+});
+
 /**
  * formatVersion を 1 段ずつ上げる移行関数。
  * キー n は「バージョン n のデータを n+1 にする」関数。形式を変えるときはここに追加する。
  */
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // 2：テキストの中のタグ（<b> など）で書式を変えられる。前からある文字は、そのまま表示されるようにする
+  1: (data) => ({ ...data, scenes: mapList(data.scenes, escapeSceneText) }),
+};
 
 export function migrate(data: Record<string, unknown>): Record<string, unknown> {
   let current = data;

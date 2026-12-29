@@ -39,6 +39,8 @@ export interface TextParamDef extends ParamDefBase {
   multiline?: boolean;
   /** プログラムのコード（等幅の大きな入力欄にする） */
   code?: boolean;
+  /** 一部の文字の書式を変えるタグ（<b> など）を使える */
+  tags?: boolean;
 }
 
 export interface FontParamDef extends ParamDefBase {

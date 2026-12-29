@@ -56,6 +56,7 @@ import { foldHeaderOf, gapAt, visibleLayerRows } from '../../core/timeline/struc
 import { isProjectFileName, MEDIA_ACCEPT } from '../../engine/media/detect';
 import { pickFilesWithInput } from '../../storage/filePicker';
 import { playback } from '../../engine/playback/Playback';
+import { plainText } from '../../core/text/tags';
 import { currentScene, getState, setPlayhead, setSelection, useEditor } from '../../state/store';
 import { openContextMenu, openDialog, useUi } from '../../state/ui';
 import { usePeaks, useThumbnail } from '../common/mediaHooks';
@@ -106,7 +107,7 @@ function objectLabel(obj: TimelineObject, assets: Asset[], scenes: Scene[]): str
   if (obj.type === 'audioWave')
     return t('音声波形（レイヤー {0} の音）', Number(obj.params.targetLayer ?? 1));
   if (obj.type === 'text')
-    return String(obj.params.text ?? t('テキスト')).split('\n')[0] || t('テキスト');
+    return plainText(String(obj.params.text ?? t('テキスト'))).split('\n')[0] || t('テキスト');
   if (obj.assetId)
     return assets.find((a) => a.id === obj.assetId)?.name ?? t(getObjectDef(obj.type).label);
   return t(getObjectDef(obj.type).label);

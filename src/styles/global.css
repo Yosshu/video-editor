@@ -273,6 +273,30 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
+.text-format {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 260px;
+  font-size: 12px;
+}
+.text-format:popover-open {
+  display: grid;
+}
+.text-format-simple {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+.text-format-simple button {
+  flex: 1;
+  padding: 4px 2px;
+  white-space: nowrap;
+}
+.text-format > input[type='text'] {
+  width: 100%;
+  min-width: 0;
+}
 .palette-wheel {
   width: 16px;
   height: 16px;

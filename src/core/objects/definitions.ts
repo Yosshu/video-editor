@@ -794,6 +794,7 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
         kind: 'text',
         default: 'テキスト',
         multiline: true,
+        tags: true,
         group: 'テキスト',
       },
       { id: 'font', label: 'フォント', kind: 'font', default: 'sans-serif', group: 'テキスト' },

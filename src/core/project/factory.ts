@@ -3,7 +3,7 @@ import type { ObjectType, Project, ProjectSettings, Scene, TimelineObject } from
 import { t } from '../../i18n';
 
 export const FORMAT_ID = 'vedproj';
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 export const PROJECT_EXTENSION = '.vedp';
 /** 素材同梱パッケージ（ZIP）の拡張子と、先頭の mimetype に書く値 */
 export const PACKAGE_EXTENSION = '.vedz';

@@ -1,6 +1,7 @@
 import { anchorDir } from '../../core/objects/geometry';
 import type { ResolvedParams } from '../../core/evaluate/evaluate';
 import type { Particle } from '../../core/particles/particles';
+import { parseTaggedLines, parseTags, type TextStyle } from '../../core/text/tags';
 import { parseColor } from '../render/gl';
 
 /** テキスト・図形をビットマップにした結果 */
@@ -43,6 +44,15 @@ export function textFont(p: ResolvedParams, scale: number): string {
   return `${p.italic ? 'italic ' : ''}${p.bold ? 'bold ' : ''}${size}px ${cssFontFamily(String(p.font))}`;
 }
 
+/** タグで変えた部分も含めて、描画に使うすべてのフォント */
+export function textFonts(p: ResolvedParams): string[] {
+  const styles = parseTags(String(p.text)).map((r) => r.style);
+  return [...new Set([textFont(p, 1), ...styles.map((s) => textFont(withStyle(p, s), 1))])];
+}
+
+/** 全体の設定に、タグで指定した書式を重ねる */
+const withStyle = (p: ResolvedParams, style: TextStyle): ResolvedParams => ({ ...p, ...style });
+
 function createCanvas(width: number, height: number): OffscreenCanvas {
   return new OffscreenCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height)));
 }
@@ -54,9 +64,8 @@ export function rasterizeText(
   /** 先頭から何文字まで表示するか（1 文字ずつ表示。配置は全文で決める） */
   visibleChars = Infinity,
 ): TextRaster {
-  const lines = String(p.text).split(/\r?\n/);
-  const size = Number(p.size) * scale;
-  const lineHeight = size * (Number(p.lineHeight) / 100);
+  const baseSize = Number(p.size) * scale;
+  const lineRatio = Number(p.lineHeight) / 100;
   const letterSpacing = Number(p.letterSpacing) * scale;
   const outline = Number(p.outlineWidth) * scale;
   const shadow = p.shadow === true;
@@ -65,27 +74,62 @@ export function rasterizeText(
   const shadowBlur = shadow ? Number(p.shadowBlur) * scale : 0;
 
   const measure = createCanvas(1, 1).getContext('2d')!;
-  measure.font = textFont(p, scale);
   measure.letterSpacing = `${letterSpacing}px`;
-  const widths = lines.map((l) => measure.measureText(l).width);
-  const blockWidth = Math.max(1, ...widths);
-  const blockHeight = Math.max(lineHeight, 1) * lines.length;
+  measure.textBaseline = 'alphabetic';
+  /** 文字の上下の中央から、文字の下の線（ベースライン）までの長さ */
+  const baselineDrop = (font: string, size: number) => {
+    measure.font = font;
+    const ascent = measure.measureText('x').fontBoundingBoxAscent;
+    measure.textBaseline = 'middle';
+    const fromMiddle = measure.measureText('x').fontBoundingBoxAscent;
+    measure.textBaseline = 'alphabetic';
+    return Number.isFinite(ascent - fromMiddle) ? ascent - fromMiddle : size * 0.35;
+  };
+
+  // 行ごとに、書式のまとまりを左から並べる。大きさが混ざる行は、一番大きい文字に高さを合わせ、下をそろえる
+  let blockHeight = 0;
+  const lines = parseTaggedLines(String(p.text)).map((runs) => {
+    let width = 0;
+    const parts = runs.map(({ text, style }) => {
+      const q = withStyle(p, style);
+      const font = textFont(q, scale);
+      const size = Number(q.size) * scale;
+      const drop = runs.length > 1 ? baselineDrop(font, size) : 0;
+      measure.font = font;
+      const x = width;
+      width += measure.measureText(text).width;
+      return { text, style: q, font, size, drop, x };
+    });
+    const tallest = parts.reduce<(typeof parts)[number] | null>(
+      (a, b) => (a && a.size >= b.size ? a : b),
+      null,
+    );
+    const height = (tallest?.size ?? baseSize) * lineRatio;
+    const line = { parts, width, middle: blockHeight + height / 2, drop: tallest?.drop ?? 0 };
+    blockHeight += Math.max(height, 1);
+    return line;
+  });
+  const blockWidth = Math.max(1, ...lines.map((l) => l.width));
+  const maxSize = Math.max(baseSize, ...lines.flatMap((l) => l.parts.map((r) => r.size)));
 
   const boxFill = p.boxFill === true;
   const boxLine = Number(p.boxLineWidth) * scale;
-  const hasBox = (boxFill || boxLine > 0) && widths.some((w) => w > 0);
+  const hasBox = (boxFill || boxLine > 0) && lines.some((l) => l.width > 0);
   const boxPadding = Number(p.boxPadding) * scale;
 
   // 縁取り・影・枠がはみ出す分の余白（中心を保つため上下左右で同じにする）
   const pad = Math.ceil(
     Math.max(
-      outline + Math.max(Math.abs(shadowX), Math.abs(shadowY)) + shadowBlur * 2 + size * 0.15 + 2,
+      outline +
+        Math.max(Math.abs(shadowX), Math.abs(shadowY)) +
+        shadowBlur * 2 +
+        maxSize * 0.15 +
+        2,
       hasBox ? boxPadding + boxLine + 2 : 0,
     ),
   );
   const canvas = createCanvas(blockWidth + pad * 2, blockHeight + pad * 2);
   const ctx = canvas.getContext('2d')!;
-  ctx.font = textFont(p, scale);
   ctx.letterSpacing = `${letterSpacing}px`;
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -100,18 +144,28 @@ export function rasterizeText(
     return pad + (blockWidth - w) / 2;
   };
 
-  // 表示する文字数を行ごとに割り振る
+  // 表示する文字数を先頭から割り振る
   let remaining = visibleChars;
-  const visibleLines = lines.map((line) => {
-    const chars = Array.from(line);
-    const shown = chars.slice(0, Math.max(0, remaining)).join('');
-    remaining -= chars.length;
-    return shown;
-  });
-  const drawPass = (fn: (line: string, x: number, y: number) => void) => {
-    visibleLines.forEach((line, i) => {
-      if (line) fn(line, xFor(widths[i]), pad + lineHeight * (i + 0.5));
-    });
+  const parts = lines.flatMap((line) =>
+    line.parts.map((part) => {
+      const chars = Array.from(part.text);
+      const shown = chars.slice(0, Math.max(0, remaining)).join('');
+      remaining -= chars.length;
+      return {
+        ...part,
+        text: shown,
+        x: xFor(line.width) + part.x,
+        y: pad + line.middle + line.drop - part.drop,
+      };
+    }),
+  );
+  type Part = (typeof parts)[number];
+  const drawPass = (fn: (part: Part) => void) => {
+    for (const part of parts) {
+      if (!part.text) continue;
+      ctx.font = part.font;
+      fn(part);
+    }
   };
 
   if (hasBox) {
@@ -144,46 +198,50 @@ export function rasterizeText(
     ctx.restore();
   }
 
-  // 下線・取り消し線（行の中央からの位置）
-  const ruleOffsets = [
-    ...(p.underline === true ? [size * 0.46] : []),
-    ...(p.strikethrough === true ? [size * 0.04] : []),
-  ];
-  const ruleHeight = Math.max(1, size * 0.06);
-  /** 文字に沿った線を引く。grow は縁取りの分だけ太らせる量 */
-  const drawRules = (line: string, x: number, y: number, grow: number) => {
-    if (ruleOffsets.length === 0) return;
-    const w = ctx.measureText(line).width;
-    for (const offset of ruleOffsets)
-      ctx.fillRect(
-        x - grow,
-        y + offset - ruleHeight / 2 - grow,
-        w + grow * 2,
-        ruleHeight + grow * 2,
-      );
+  /** 文字に沿って下線・取り消し線を引く。grow は縁取りの分だけ太らせる量 */
+  const drawRules = ({ text, x, y, size, style }: Part, grow: number) => {
+    // 文字の中央からの位置
+    const offsets = [
+      ...(style.underline === true ? [size * 0.46] : []),
+      ...(style.strikethrough === true ? [size * 0.04] : []),
+    ];
+    if (offsets.length === 0) return;
+    const height = Math.max(1, size * 0.06);
+    const w = ctx.measureText(text).width;
+    for (const offset of offsets)
+      ctx.fillRect(x - grow, y + offset - height / 2 - grow, w + grow * 2, height + grow * 2);
+  };
+  const drawOutline = (part: Part) => {
+    ctx.strokeText(part.text, part.x, part.y);
+    drawRules(part, outline);
+  };
+  const drawFill = (part: Part) => {
+    ctx.fillStyle = String(part.style.color);
+    ctx.fillText(part.text, part.x, part.y);
+    drawRules(part, 0);
+  };
+  /** 影を付けて描く。書式が分かれているときは、隣の文字に影がかぶるので、影の後に描き直す */
+  const drawWithShadow = (fn: (part: Part) => void) => {
+    if (shadow) {
+      ctx.shadowColor = String(p.shadowColor);
+      ctx.shadowOffsetX = shadowX;
+      ctx.shadowOffsetY = shadowY;
+      ctx.shadowBlur = shadowBlur;
+    }
+    drawPass(fn);
+    ctx.shadowColor = 'transparent';
+    if (shadow && lines.some((l) => l.parts.length > 1)) drawPass(fn);
   };
 
-  if (shadow) {
-    ctx.shadowColor = String(p.shadowColor);
-    ctx.shadowOffsetX = shadowX;
-    ctx.shadowOffsetY = shadowY;
-    ctx.shadowBlur = shadowBlur;
-  }
   if (outline > 0) {
     ctx.strokeStyle = String(p.outlineColor);
     ctx.lineWidth = outline * 2;
     ctx.fillStyle = String(p.outlineColor);
-    drawPass((line, x, y) => {
-      ctx.strokeText(line, x, y);
-      drawRules(line, x, y, outline);
-    });
-    ctx.shadowColor = 'transparent';
+    drawWithShadow(drawOutline);
+    drawPass(drawFill);
+  } else {
+    drawWithShadow(drawFill);
   }
-  ctx.fillStyle = String(p.color);
-  drawPass((line, x, y) => {
-    ctx.fillText(line, x, y);
-    drawRules(line, x, y, 0);
-  });
 
   const edge = hasBox ? (boxPadding + boxLine) * 2 : 0;
   return {

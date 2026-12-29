@@ -997,4 +997,10 @@ export const EN: Record<string, string> = {
   一番薄いときの濃さ: 'Minimum opacity',
   '時間目盛りをクリック・ドラッグ': 'Click or drag the time ruler',
   再生位置を移動: 'Move the playhead',
+  '選んだ文字だけ、太字や色などを変えます':
+    'Change bold, color, and more for the selected characters only',
+  '書式 ▾': 'Format ▾',
+  選んだ文字の書式: 'Format selected text',
+  '{0}を付ける': 'Apply {0}',
+  付ける: 'Apply',
 };

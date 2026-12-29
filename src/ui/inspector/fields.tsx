@@ -13,6 +13,7 @@ import { roundToStep } from '../../core/params/numberText';
 import { groupUntilPointerUp } from '../common/gesture';
 import { ColorInput } from '../common/ColorInput';
 import { NumberInput } from '../common/NumberInput';
+import { TextFormatButton } from './TextFormatButton';
 import { t } from '../../i18n';
 
 const COMMON_FONTS = [
@@ -33,6 +34,9 @@ const COMMON_FONTS = [
   'Georgia',
   'Impact',
 ];
+
+/** 読み込んだ PC のフォント */
+let localFontsCache: string[] | null = null;
 
 interface FieldProps<D, V> {
   def: D;
@@ -153,13 +157,25 @@ export function ColorField({ def, value, onChange, disabled }: FieldProps<ColorP
 
 export function TextField({ def, value, onChange, disabled }: FieldProps<TextParamDef, string>) {
   const id = useId();
+  const textRef = useRef<HTMLTextAreaElement>(null);
   return (
     <div className="field">
-      <label htmlFor={id} className="field-label">
-        {t(def.label)}
-      </label>
+      <div className="field-label-row">
+        <label htmlFor={id} className="field-label">
+          {t(def.label)}
+        </label>
+        {def.tags && (
+          <TextFormatButton
+            textRef={textRef}
+            onChange={onChange}
+            fonts={localFontsCache ?? COMMON_FONTS}
+            disabled={disabled}
+          />
+        )}
+      </div>
       {def.multiline ? (
         <textarea
+          ref={textRef}
           id={id}
           rows={def.code ? 12 : 3}
           className={def.code ? 'code-input' : undefined}
@@ -180,8 +196,6 @@ export function TextField({ def, value, onChange, disabled }: FieldProps<TextPar
     </div>
   );
 }
-
-let localFontsCache: string[] | null = null;
 
 export function FontField({ def, value, onChange, disabled }: FieldProps<FontParamDef, string>) {
   const id = useId();

@@ -1,3 +1,4 @@
+import { escapeTags } from '../core/text/tags';
 import { secondsToFrames } from '../core/model/time';
 import type { TimelineObject } from '../core/model/types';
 import { createObject } from '../core/project/factory';
@@ -51,7 +52,9 @@ export async function importSubtitles(file: File, layer: number, frame: number):
       continue;
     }
     placed.push(
-      createObject('text', target, start, length, { params: { ...style, text: cue.text } }),
+      createObject('text', target, start, length, {
+        params: { ...style, text: escapeTags(cue.text) },
+      }),
     );
   }
   if (placed.length > 0) {

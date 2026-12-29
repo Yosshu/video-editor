@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BASIC_COLORS, PALETTE_COLUMNS, STANDARD_COLORS } from '../../core/params/palette';
 import { t } from '../../i18n';
 import { ColorPicker } from './ColorPicker';
-
-/** 一覧と色の欄の間、画面の端との間（px） */
-const GAP = 4;
+import { placePopover } from './popover';
 
 /**
  * 色の欄。押すと色の一覧を出し、「その他の色…」で同じ場所を細かく決める画面に切り替える。
@@ -33,24 +31,11 @@ export function ColorInput({
     const pop = popoverRef.current;
     const button = buttonRef.current;
     if (!pop || !button) return;
-    const b = button.getBoundingClientRect();
-    const { width, height } = pop.getBoundingClientRect();
-    const below = b.bottom + GAP;
-    const top = below + height + GAP <= window.innerHeight ? below : b.top - GAP - height;
-    pop.style.left = `${Math.max(GAP, Math.min(b.left, window.innerWidth - width - GAP))}px`;
-    pop.style.top = `${Math.max(GAP, top)}px`;
-    pop.style.visibility = 'visible';
+    const cleanup = placePopover(pop, button);
     (
       pop.querySelector<HTMLElement>('[aria-pressed="true"]') ?? pop.querySelector('button')
     )?.focus();
-    // 欄と離れてしまうので、スクロールしたら閉じる
-    const close = () => pop.hidePopover();
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
+    return cleanup;
   }, [open, detail]);
 
   const close = () => popoverRef.current?.hidePopover();

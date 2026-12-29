@@ -26,7 +26,7 @@ import {
   rasterizeSolid,
   rasterizeText,
   rasterizeWave,
-  textFont,
+  textFonts,
   type WavePeaks,
 } from './objects/raster';
 
@@ -179,17 +179,14 @@ export class Compositor {
     for (const scene of project.scenes) {
       for (const o of scene.objects) {
         if (o.type !== 'text') continue;
-        fonts.add(
-          textFont(
-            {
-              size: 32,
-              font: String(o.params.font ?? 'sans-serif'),
-              bold: o.params.bold === true,
-              italic: o.params.italic === true,
-            },
-            1,
-          ),
-        );
+        for (const font of textFonts({
+          text: String(o.params.text ?? ''),
+          size: 32,
+          font: String(o.params.font ?? 'sans-serif'),
+          bold: o.params.bold === true,
+          italic: o.params.italic === true,
+        }))
+          fonts.add(font);
       }
     }
     await Promise.all([...fonts].map((f) => document.fonts.load(f).catch(() => [])));
@@ -266,7 +263,7 @@ export class Compositor {
       }
       case 'text': {
         const rs = pixelScale * rasterUpscale(maxScale(p));
-        this.ensureFont(textFont(p, 1));
+        for (const font of textFonts(p)) this.ensureFont(font);
         const speed = Number(p.typeSpeed) || 0;
         const visible =
           speed > 0
