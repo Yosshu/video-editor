@@ -229,8 +229,8 @@ export const MOUSE_HINTS: { keys: string; label: string }[] = [
   { keys: '素材をダブルクリック', label: '素材の中身を確認（タイムラインには置かない）' },
   { keys: 'Alt + ドラッグ', label: 'タイムラインで吸着せずに移動' },
   {
-    keys: 'Shift + キーフレームをドラッグ',
-    label: '同じ時刻のキーフレームを、ほかの値の分も一緒に動かす',
+    keys: 'Shift + クリック（キーフレーム）',
+    label: '複数のキーフレームを選ぶ（ドラッグでまとめて移動、Delete でまとめて削除）',
   },
   { keys: 'Ctrl + ホイール', label: 'タイムラインの拡大縮小' },
   {

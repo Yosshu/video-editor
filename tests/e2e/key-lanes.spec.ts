@@ -70,7 +70,7 @@ test('Delete で、オブジェクトではなくキーフレームが消える'
   await expect(keys(page)).toHaveCount(1);
 });
 
-test('右クリックで、追加・削除・動きをやめることができる', async ({ page }) => {
+test('右クリックで、追加・削除・全削除ができる', async ({ page }) => {
   await animateX(page);
   const lane = (await page.locator('.tl-lane').boundingBox())!;
   await page.mouse.click(lane.x + 15 * 4, lane.y + 4, { button: 'right' });
@@ -83,7 +83,7 @@ test('右クリックで、追加・削除・動きをやめることができ�
   await expect(keys(page)).toHaveCount(2);
 
   await keys(page).nth(0).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /動きをやめる/ }).click();
+  await page.getByRole('menuitem', { name: /をすべて削除/ }).click();
   await expect(page.getByTestId('key-lanes')).toHaveCount(0);
   await expect(spin(page, 'X')).toHaveValue('150');
 });
@@ -120,4 +120,78 @@ test('行が開いていても、下のレイヤーの操作はマウスの位�
   await expect(page.locator('.timing-grid')).toContainText('2');
   await expect(page.getByTestId('key-lanes')).toHaveCount(0);
   expect(Number(await page.getByLabel('開始').inputValue())).toBeGreaterThan(15);
+});
+
+test('Shift を押しながら選ぶと、値をまたいでまとめて動かし、まとめて消せる', async ({ page }) => {
+  await animateX(page);
+  await seekFrame(page, 0);
+  await page.getByRole('button', { name: 'Yに動きを付ける' }).click();
+  await seekFrame(page, 30);
+  await spin(page, 'Y').fill('100');
+  await expect(keys(page)).toHaveCount(4);
+  // X と Y の 30 フレーム目を選び、一緒に動かす
+  await keys(page).nth(1).click();
+  await keys(page)
+    .nth(3)
+    .click({ modifiers: ['Shift'] });
+  await expect(page.locator('.lane-key.picked')).toHaveCount(2);
+  const b = (await keys(page).nth(3).boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(keys(page).nth(1)).toHaveAttribute('data-at', '50');
+  await expect(keys(page).nth(3)).toHaveAttribute('data-at', '50');
+  await expect(page.locator('.lane-key.picked')).toHaveCount(2);
+  // もう一度 Shift で押すと、選択から外れる
+  await keys(page)
+    .nth(3)
+    .click({ modifiers: ['Shift'] });
+  await expect(page.locator('.lane-key.picked')).toHaveCount(1);
+  await keys(page)
+    .nth(3)
+    .click({ modifiers: ['Shift'] });
+  await page.keyboard.press('Delete');
+  await expect(keys(page)).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await expect(keys(page)).toHaveCount(4);
+  await expect(timelineObjects(page)).toHaveCount(1);
+});
+
+test('吸着が有効なら再生位置に吸着し、無効なら吸着しない', async ({ page }) => {
+  await animateX(page);
+  await seekFrame(page, 60);
+  const dragTo = async (dx: number) => {
+    const b = (await keys(page).nth(1).boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2, { steps: 6 });
+    await page.mouse.up();
+  };
+  // 59 フレーム目まで動かすと、60 に吸着する
+  await dragTo(29 * 4);
+  await expect(keys(page).nth(1)).toHaveAttribute('data-at', '60');
+  await page.keyboard.press('Control+z');
+  await seekFrame(page, 60);
+  await page.getByLabel('吸着').uncheck();
+  await dragTo(29 * 4);
+  await expect(keys(page).nth(1)).toHaveAttribute('data-at', '59');
+});
+
+test('「ここで動きを止める」は先だけを消し、「すべて削除」は全部を消す', async ({ page }) => {
+  await animateX(page);
+  await seekFrame(page, 60);
+  await spin(page, 'X').fill('0');
+  await expect(keys(page)).toHaveCount(3);
+  await seekFrame(page, 45);
+  await page.getByRole('button', { name: 'ここで動きを止める' }).click();
+  await expect(keys(page)).toHaveCount(3);
+  await expect(keys(page).nth(2)).toHaveAttribute('data-at', '45');
+  await expect(page.getByRole('button', { name: 'ここで動きを止める' })).toBeDisabled();
+  await seekFrame(page, 90);
+  await expect(spin(page, 'X')).toHaveValue('150');
+  await seekFrame(page, 15);
+  await expect(spin(page, 'X')).toHaveValue('150');
+  await page.getByRole('button', { name: 'すべて削除', exact: true }).click();
+  await expect(keys(page)).toHaveCount(0);
 });

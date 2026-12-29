@@ -1031,6 +1031,15 @@ export function Timeline() {
                 to={visibleTo}
                 top={(gap.after + 1) * LAYER_H}
                 locked={lockedLayers.has(owner.layer)}
+                snapTo={(frame, extra, exclude) => {
+                  if (!snapEnabled) return frame;
+                  const points = [
+                    ...collectSnapPoints(scene, new Set(), getState().playhead),
+                    ...markerSnapPoints(scene, fps, 0, contentFrames),
+                    ...extra,
+                  ].filter((p) => p !== exclude);
+                  return frame + (findSnapOffset([frame], points, SNAP_PX / ppf) ?? 0);
+                }}
                 onSeek={seek}
               />
             )}

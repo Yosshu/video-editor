@@ -2,11 +2,12 @@ import { useId } from 'react';
 import { setObjectTiming } from '../../app/actions';
 import {
   addMidpointAtPlayhead,
+  clearKeys,
   jumpToKey,
   removeMidpointAtPlayhead,
   setEaseAtPlayhead,
   setParamAtPlayhead,
-  stopAnimation,
+  stopKeys,
   toggleKeyAtPlayhead,
 } from '../../app/animationActions';
 import { addEffect, moveEffect, removeEffect, setEffectEnabled } from '../../app/effectActions';
@@ -149,21 +150,22 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
           ? 'bezier'
           : ease;
   const setEase = (e: Ease) => setEaseAtPlayhead(obj.id, def.id, e, effectId);
-  const stop = (
+  const self = [{ paramId: def.id, effectId }];
+  const clear = (
     <button
       type="button"
       className="link-button"
-      title={t('今の値に固定し、キーフレームをすべて消します')}
-      onClick={() => stopAnimation(obj.id, [{ paramId: def.id, effectId }])}
+      title={t('この値のキーフレームをすべて消し、今の値に固定します')}
+      onClick={() => clearKeys(obj.id, self)}
     >
-      {t('動きをやめる')}
+      {t('すべて削除')}
     </button>
   );
   if (value.keys.length < 2)
     return (
       <div className="ease-row">
         <span className="motion-state">{t('まだ動きません')}</span>
-        {stop}
+        {clear}
         <span className="hint">{t('別の時刻で値を変えると、その間がなめらかに変化します。')}</span>
       </div>
     );
@@ -172,7 +174,16 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
       <span className="motion-state">
         {t('時間で変化中（キーフレーム {0} 個）', value.keys.length)}
       </span>
-      {stop}
+      <button
+        type="button"
+        className="link-button"
+        title={t('この時刻までの動きは残し、ここから先は今の値のままにします')}
+        disabled={!value.keys.some((k) => k.t > local)}
+        onClick={() => stopKeys(obj.id, self, local)}
+      >
+        {t('ここで動きを止める')}
+      </button>
+      {clear}
       <label className="field-label">
         {t('変化')}
         <select

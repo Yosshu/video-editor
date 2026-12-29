@@ -5,12 +5,13 @@ import {
   addMidpoint,
   easeAt,
   keyTimes,
-  moveMidpoint,
   neighborKey,
   removeKeyAt,
   removeMidpoint,
   setEaseAt,
   setValueAt,
+  shiftKeysAt,
+  stopKeysAt,
 } from './keys';
 
 describe('キーフレームの操作', () => {
@@ -118,9 +119,33 @@ describe('中間点', () => {
     const p = addMidpoint(params, 30, defaults, ids);
     expect(p.y).toBe(5);
     expect(keyTimes(p, 100)).toEqual([0, 30, 60]);
-    const moved = moveMidpoint(p, 30, 40);
-    expect(keyTimes(moved, 100)).toEqual([0, 40, 60]);
-    const removed = removeMidpoint(moved, 40);
+    const removed = removeMidpoint(p, 30);
     expect(keyTimes(removed, 100)).toEqual([0, 60]);
+  });
+});
+
+describe('複数のキーフレームの操作', () => {
+  const value = {
+    keys: [
+      { t: 0, v: 0 },
+      { t: 10, v: 100 },
+      { t: 20, v: 0 },
+    ],
+  };
+
+  it('まとめて動かしても互いに消し合わず、動かさないものは置き換える', () => {
+    expect(shiftKeysAt(value, [0, 10], 10).keys).toEqual([
+      { t: 10, v: 0 },
+      { t: 20, v: 100 },
+    ]);
+  });
+
+  it('途中で止めると、それまでの動きを残して値が続く', () => {
+    expect(stopKeysAt(value, 15).keys).toEqual([
+      { t: 0, v: 0 },
+      { t: 10, v: 100 },
+      { t: 15, v: 50 },
+    ]);
+    expect(stopKeysAt(value, 20)).toBe(value);
   });
 });

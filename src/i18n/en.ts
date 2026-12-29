@@ -906,7 +906,6 @@ export const EN: Record<string, string> = {
   '枠をドラッグして、残す範囲を決めます': 'Drag the frame to choose the area to keep',
   リセット: 'Reset',
   キーフレームの移動: 'Move keyframe',
-  動きをやめる: 'Stop animating',
   キーフレームをまとめて追加: 'Add keyframes to all',
   キーフレームをまとめて削除: 'Delete keyframes of all',
   まとめて削除: 'Delete all here',
@@ -921,7 +920,6 @@ export const EN: Record<string, string> = {
   '{0}に動きを付ける': 'Animate {0}',
   動きを付ける: 'Animate',
   追加: 'Add',
-  '今の値に固定し、キーフレームをすべて消します': 'Keep the current value and remove all keyframes',
   まだ動きません: 'Not moving yet',
   '別の時刻で値を変えると、その間がなめらかに変化します。':
     'Change the value at another time to animate between them.',
@@ -929,16 +927,10 @@ export const EN: Record<string, string> = {
   '動いているすべての値の、この時刻にキーフレームを打ちます':
     'Add keyframes at this time to every animated value',
   '変化しない値（{0} 項目）': 'Unchanging ({0})',
-  '動きをやめる（今の値に固定）': 'Stop animating (keep the current value)',
   この時刻へ移動: 'Go to this time',
   キーフレームを削除: 'Delete keyframe',
   ここにキーフレームを追加: 'Add a keyframe here',
   '{0} 秒の{1}：{2}': '{1} at {0} s: {2}',
-  'ドラッグで時刻を変更、右クリックか Delete で削除':
-    'Drag to change the time; right-click or Delete to remove',
-  'Shift + キーフレームをドラッグ': 'Shift + drag a keyframe',
-  '同じ時刻のキーフレームを、ほかの値の分も一緒に動かす':
-    'Move keyframes of all values at the same time together',
   '{0} 秒の{1}': '{1} at {0} s',
   '位置や大きさを式で決めている {0} 個のオブジェクトは、拡大・縮小できませんでした。':
     '{0} object(s) whose position or size is set by an expression could not be scaled.',
@@ -955,4 +947,20 @@ export const EN: Record<string, string> = {
   'そのほかの設定（音声のサンプリングレート）…': 'Other settings (audio sample rate)…',
   'タイムラインの動画や文字などを選ぶと、ここがその設定に切り替わります。':
     'Select a video, text, or other object on the timeline to show its settings here.',
+  ここで動きを止める: 'Stop moving here',
+  キーフレームをすべて削除: 'Delete all keyframes',
+  すべて削除: 'Delete all',
+  'この値のキーフレームをすべて消し、今の値に固定します':
+    'Delete all keyframes of this value and keep the current value',
+  'この時刻までの動きは残し、ここから先は今の値のままにします':
+    'Keep the motion up to this time and hold the current value from here on',
+  'ここで動きを止める（先のキーフレームを消す）': 'Stop moving here (delete later keyframes)',
+  '「{0}」のキーフレームをすべて削除': 'Delete all keyframes of "{0}"',
+  同じ時刻のキーフレームをすべて選ぶ: 'Select all keyframes at this time',
+  '選んだキーフレームを削除（{0} 個）': 'Delete selected keyframes ({0})',
+  'ドラッグで時刻を変更、Shift を押しながらクリックで複数選択、Delete で削除':
+    'Drag to change the time, Shift+click to select several, Delete to remove',
+  'Shift + クリック（キーフレーム）': 'Shift + click (keyframe)',
+  '複数のキーフレームを選ぶ（ドラッグでまとめて移動、Delete でまとめて削除）':
+    'Select several keyframes (drag to move them, Delete to remove them)',
 };

@@ -1,15 +1,17 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { addKeys, deleteKeys, moveKeys, stopAnimation } from '../../app/animationActions';
-import { keysValueAt } from '../../core/animation/interpolate';
-import { moveMidpoint } from '../../core/animation/keys';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  animatedParams,
-  type AnimatedParam,
-  type KeyLane,
-  type KeyTarget,
-} from '../../core/animation/lanes';
+  addKeys,
+  clearKeys,
+  deleteKeys,
+  moveKeys,
+  stopKeys,
+  type KeySelection,
+} from '../../app/animationActions';
+import { keysValueAt } from '../../core/animation/interpolate';
+import { shiftKeysAt } from '../../core/animation/keys';
+import { animatedParams, type AnimatedParam, type KeyLane } from '../../core/animation/lanes';
 import { framesToSeconds } from '../../core/model/time';
-import type { Animated, Rational, TimelineObject } from '../../core/model/types';
+import type { Rational, TimelineObject } from '../../core/model/types';
 import { useEditor } from '../../state/store';
 import { openContextMenu } from '../../state/ui';
 import { t } from '../../i18n';
@@ -85,14 +87,13 @@ export function KeyLaneHeaders({
   );
 }
 
-interface Drag {
+/** 行の中のキーフレーム 1 つ */
+interface LaneKey {
   laneId: string;
-  from: number;
-  to: number;
-  /** Shift を押していれば、同じ時刻のほかの値も一緒に動かす */
-  all: boolean;
+  at: number;
 }
 
+const sameKey = (a: LaneKey, b: LaneKey) => a.laneId === b.laneId && a.at === b.at;
 const hasTime = (p: AnimatedParam, at: number) => p.value.keys.some((k) => k.t === at);
 
 /** 動きを付けたオブジェクトの下に出す、値ごとの行。値の変化を線で、キーフレームをひし形で表す */
@@ -105,6 +106,7 @@ export function KeyLanes({
   to,
   top,
   locked,
+  snapTo,
   onSeek,
 }: {
   obj: TimelineObject;
@@ -116,65 +118,118 @@ export function KeyLanes({
   to: number;
   top: number;
   locked: boolean;
+  /** 吸着した後のフレーム（シーンの先頭から） */
+  snapTo: (frame: number, extraPoints: number[], exclude: number) => number;
   onSeek: (frame: number) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  /** 選んでいるキーフレーム（Delete の対象） */
-  const [picked, setPicked] = useState<{ laneId: string; at: number } | null>(null);
+  /** ドラッグ中の移動量（フレーム） */
+  const [shift, setShift] = useState<number | null>(null);
+  /** 選んでいるキーフレーム。最後のものにフォーカスを合わせる */
+  const [picked, setPicked] = useState<LaneKey[]>([]);
 
-  // 動かした後は要素が作り直されるので、選んでいるものにフォーカスを合わせ直す
+  // 動かした後や元に戻した後は要素が作り直されるので、フォーカスを合わせ直す
+  // （フォーカスが外れたままだと、Delete でオブジェクトの方が消えてしまう）
   useLayoutEffect(() => {
-    if (!picked || drag) return;
-    const el = [...(rootRef.current?.querySelectorAll<HTMLElement>('.lane-key') ?? [])].find(
-      (k) => k.dataset.lane === picked.laneId && Number(k.dataset.at) === picked.at,
+    const root = rootRef.current;
+    const active = picked.at(-1);
+    if (!root || !active || shift !== null) return;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !root.contains(focused)) return;
+    const el = [...root.querySelectorAll<HTMLElement>('.lane-key')].find(
+      (k) => k.dataset.lane === active.laneId && Number(k.dataset.at) === active.at,
     );
-    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
-  }, [picked, drag]);
+    (el ?? root).focus({ preventScroll: true });
+  }, [picked, shift, obj]);
+
+  // 行の外を操作したら、選択を外す
+  useEffect(() => {
+    const outside = (e: Event) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || rootRef.current?.contains(el) || el.closest('.context-menu')) return;
+      setPicked((p) => (p.length > 0 ? [] : p));
+    };
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('focusin', outside);
+    return () => {
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('focusin', outside);
+    };
+  }, []);
+
+  /** 選んだキーフレームを、値ごとの時刻にまとめる（まとめた行と 1 つずつの行の重なりも除く） */
+  const selectionOf = (keys: LaneKey[]): KeySelection[] => {
+    const out: KeySelection[] = [];
+    for (const { laneId, at } of keys) {
+      const lane = lanes.find((l) => l.id === laneId);
+      for (const p of lane ? paramsOfLane(lane) : []) {
+        if (!hasTime(p, at)) continue;
+        const entry = out.find((s) => s.paramId === p.paramId && s.effectId === p.effectId);
+        if (!entry) out.push({ paramId: p.paramId, effectId: p.effectId, times: [at] });
+        else if (!entry.times.includes(at)) entry.times.push(at);
+      }
+    }
+    return out;
+  };
 
   const frameAt = (clientX: number) =>
     Math.max(0, Math.round((clientX - rootRef.current!.getBoundingClientRect().left) / ppf));
-  const clampLocal = (local: number) => Math.min(obj.length - 1, Math.max(0, local));
 
-  const remove = (lane: KeyLane, at: number) => {
-    if (locked) return;
-    deleteKeys(
-      obj.id,
-      paramsOfLane(lane).filter((p) => hasTime(p, at)),
-      at,
-    );
+  const remove = (keys: LaneKey[]) => {
+    const selection = selectionOf(keys);
+    if (locked || selection.length === 0) return;
+    deleteKeys(obj.id, selection);
     // 続けて Delete を押しても、オブジェクトを消してしまわないようにする
-    setPicked(null);
+    setPicked([]);
     rootRef.current?.focus({ preventScroll: true });
   };
 
-  const startDrag = (e: React.PointerEvent<HTMLElement>, lane: KeyLane, at: number) => {
+  const startDrag = (e: React.PointerEvent<HTMLElement>, key: LaneKey) => {
     e.stopPropagation();
     if (e.button !== 0) return;
+    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+    const wasPicked = picked.some((k) => sameKey(k, key));
+    // つかんだものを最後に置く（フォーカスを合わせるため）
+    const keys = additive || wasPicked ? [...picked.filter((k) => !sameKey(k, key)), key] : [key];
+    setPicked(keys);
+    const selection = selectionOf(keys);
+    // 吸着先：ほかのキーフレーム（一緒に動くものは除く）
+    const others = animatedParams(obj).flatMap((p) => {
+      const moving = selection.find((s) => s.paramId === p.paramId && s.effectId === p.effectId);
+      return p.value.keys.filter((k) => !moving?.times.includes(k.t)).map((k) => obj.start + k.t);
+    });
+    const min = -Math.min(...keys.map((k) => k.at));
+    const max = obj.length - 1 - Math.max(...keys.map((k) => k.at));
+    const origin = obj.start + key.at;
     const x0 = e.clientX;
-    let next = at;
+    let d = 0;
     let moved = false;
-    let all = e.shiftKey;
     // ドラッグ中はひし形の要素が作り直されるので、window で受け取る
     const move = (ev: PointerEvent) => {
       if (locked || (!moved && Math.abs(ev.clientX - x0) < 3)) return;
       moved = true;
-      all = ev.shiftKey;
-      next = clampLocal(at + Math.round((ev.clientX - x0) / ppf));
-      setDrag({ laneId: lane.id, from: at, to: next, all });
+      let frame = origin + Math.round((ev.clientX - x0) / ppf);
+      // 動かす前の位置には吸着させない（少しだけ動かせるように）
+      if (!ev.altKey) frame = snapTo(frame, others, origin);
+      d = Math.min(max, Math.max(min, frame - origin));
+      setShift(d);
     };
     const finish = (commit: boolean) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
-      setDrag(null);
+      setShift(null);
       if (!commit) return;
-      if (moved && next !== at) {
-        const targets: KeyTarget[] = all ? animatedParams(obj) : paramsOfLane(lane);
-        moveKeys(obj.id, targets, at, next);
+      if (moved) {
+        if (d !== 0) moveKeys(obj.id, selection, d);
+        setPicked(keys.map((k) => ({ ...k, at: k.at + d })));
+        onSeek(origin + d);
+      } else if (additive) {
+        if (wasPicked) setPicked(keys.filter((k) => !sameKey(k, key)));
+      } else {
+        setPicked([key]);
+        onSeek(origin);
       }
-      setPicked({ laneId: lane.id, at: next });
-      onSeek(obj.start + next);
     };
     const up = () => finish(true);
     const cancel = () => finish(false);
@@ -187,7 +242,7 @@ export function KeyLanes({
   const startSeek = (e: React.PointerEvent<HTMLElement>) => {
     e.stopPropagation();
     if (e.button !== 0) return;
-    setPicked(null);
+    setPicked([]);
     onSeek(frameAt(e.clientX));
     const move = (ev: PointerEvent) => onSeek(frameAt(ev.clientX));
     const up = () => {
@@ -200,26 +255,47 @@ export function KeyLanes({
     window.addEventListener('pointercancel', up);
   };
 
-  const stopItem = (lane: KeyLane) => ({
-    label: t('動きをやめる（今の値に固定）'),
-    disabled: locked,
-    action: () => stopAnimation(obj.id, paramsOfLane(lane)),
-  });
+  const stopItems = (lane: KeyLane, at: number) => [
+    {
+      label: t('ここで動きを止める（先のキーフレームを消す）'),
+      disabled: locked || !paramsOfLane(lane).some((p) => p.value.keys.some((k) => k.t > at)),
+      action: () => stopKeys(obj.id, paramsOfLane(lane), at),
+    },
+    {
+      label: t('「{0}」のキーフレームをすべて削除', laneName(lane)),
+      disabled: locked,
+      action: () => clearKeys(obj.id, paramsOfLane(lane)),
+    },
+  ];
 
   const keyMenu = (e: React.MouseEvent, lane: KeyLane, at: number) => {
     e.preventDefault();
     e.stopPropagation();
-    setPicked({ laneId: lane.id, at });
+    const key = { laneId: lane.id, at };
+    const keys = picked.some((k) => sameKey(k, key)) ? picked : [key];
+    setPicked(keys);
     openContextMenu(e.clientX, e.clientY, [
       { label: t('この時刻へ移動'), action: () => onSeek(obj.start + at) },
       {
-        label: t('キーフレームを削除'),
+        label: t('同じ時刻のキーフレームをすべて選ぶ'),
+        action: () =>
+          setPicked(
+            lanes
+              .filter((l) => paramsOfLane(l).some((p) => hasTime(p, at)))
+              .map((l) => ({ laneId: l.id, at })),
+          ),
+      },
+      {
+        label:
+          keys.length > 1
+            ? t('選んだキーフレームを削除（{0} 個）', keys.length)
+            : t('キーフレームを削除'),
         shortcut: 'Delete',
         disabled: locked,
-        action: () => remove(lane, at),
+        action: () => remove(keys),
       },
       'separator',
-      stopItem(lane),
+      ...stopItems(lane, at),
     ]);
   };
 
@@ -233,20 +309,20 @@ export function KeyLanes({
         disabled: locked || at < 0 || at >= obj.length,
         action: () => {
           addKeys(obj.id, paramsOfLane(lane), at);
-          setPicked({ laneId: lane.id, at });
+          setPicked([{ laneId: lane.id, at }]);
           onSeek(obj.start + at);
         },
       },
       'separator',
-      stopItem(lane),
+      ...stopItems(lane, at),
     ]);
   };
 
   /** ドラッグ中は、動かした後の状態を見せる */
-  const shown = (lane: KeyLane, p: AnimatedParam): AnimatedParam => {
-    if (!drag || (drag.laneId !== lane.id && !drag.all)) return p;
-    const moved = moveMidpoint({ v: p.value }, drag.from, drag.to).v as Animated;
-    return { ...p, value: moved };
+  const moving = shift === null ? [] : selectionOf(picked);
+  const shown = (p: AnimatedParam): AnimatedParam => {
+    const s = moving.find((m) => m.paramId === p.paramId && m.effectId === p.effectId);
+    return s && shift ? { ...p, value: shiftKeysAt(p.value, s.times, shift) } : p;
   };
 
   const first = Math.max(0, Math.floor(from) - obj.start);
@@ -263,12 +339,11 @@ export function KeyLanes({
         if (e.key !== 'Delete' && e.key !== 'Backspace') return;
         e.preventDefault();
         e.stopPropagation();
-        const lane = lanes.find((l) => l.id === picked?.laneId);
-        if (lane && picked) remove(lane, picked.at);
+        remove(picked);
       }}
     >
       {lanes.map((lane) => {
-        const params = paramsOfLane(lane).map((p) => shown(lane, p));
+        const params = paramsOfLane(lane).map(shown);
         const single = lane.kind === 'param' ? params[0] : null;
         const times = [...new Set(params.flatMap((p) => p.value.keys.map((k) => k.t)))]
           .filter((k) => k >= first && k <= last && k < obj.length)
@@ -317,7 +392,9 @@ export function KeyLanes({
               const labelled = single !== null && x - labelEnd >= LABEL_GAP;
               if (labelled) labelEnd = x;
               const seconds = Math.round(framesToSeconds(at, fps) * 100) / 100;
-              const moving = drag && drag.to === at && (drag.laneId === lane.id || drag.all);
+              // ドラッグ中は、動かす前の時刻で選択を調べる
+              const key = { laneId: lane.id, at: at - (shift ?? 0) };
+              const isPicked = picked.some((k) => sameKey(k, key));
               return (
                 <span key={at}>
                   {labelled && (
@@ -326,7 +403,8 @@ export function KeyLanes({
                     </span>
                   )}
                   <span
-                    className={`lane-key ${moving ? 'moving' : ''}`}
+                    className={`lane-key ${isPicked ? 'picked' : ''} ${isPicked && shift !== null ? 'moving' : ''}`}
+                    aria-pressed={isPicked}
                     role="button"
                     tabIndex={-1}
                     data-lane={lane.id}
@@ -336,9 +414,9 @@ export function KeyLanes({
                         ? t('{0} 秒の{1}：{2}', seconds, laneName(lane), text)
                         : t('{0} 秒の{1}', seconds, laneName(lane))
                     }
-                    title={`${laneName(lane)}${text ? `：${text}` : ''}\n${t('ドラッグで時刻を変更、右クリックか Delete で削除')}`}
+                    title={`${laneName(lane)}${text ? `：${text}` : ''}\n${t('ドラッグで時刻を変更、Shift を押しながらクリックで複数選択、Delete で削除')}`}
                     style={{ left: x, top: yOf(valueAtFrame(at)) }}
-                    onPointerDown={(e) => startDrag(e, lane, drag ? drag.from : at)}
+                    onPointerDown={(e) => startDrag(e, { laneId: lane.id, at })}
                     onContextMenu={(e) => keyMenu(e, lane, at)}
                   />
                 </span>

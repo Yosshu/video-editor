@@ -60,6 +60,28 @@ export function removeKeyAt(value: Animated, t: number): ParamValue {
   return { keys: normalizeKeys(keys) };
 }
 
+/** times のキーを削除する */
+export function removeKeysAt(value: Animated, times: number[]): ParamValue {
+  let out: ParamValue = value;
+  for (const t of times) if (isAnimated(out) && hasKeyAt(out, t)) out = removeKeyAt(out, t);
+  return out;
+}
+
+/** times のキーを d だけ動かす（動かした先にあった、動かさないキーは置き換える） */
+export function shiftKeysAt(value: Animated, times: number[], d: number): Animated {
+  const moving = new Set(times);
+  const moved = value.keys.filter((k) => moving.has(k.t)).map((k) => ({ ...k, t: k.t + d }));
+  const taken = new Set(moved.map((k) => k.t));
+  const rest = value.keys.filter((k) => !moving.has(k.t) && !taken.has(k.t));
+  return { keys: normalizeKeys([...rest, ...moved]) };
+}
+
+/** 時刻 t で動きを止める：それより後のキーを消し、t の値のままにする（t までの動きは残す） */
+export function stopKeysAt(value: Animated, t: number): Animated {
+  if (!value.keys.some((k) => k.t > t)) return value;
+  return { keys: addKeyAt(value, t, 0).keys.filter((k) => k.t <= t) };
+}
+
 /** アニメーションをやめて、時刻 t の値の固定値にする */
 export function clearAnimation(value: ParamValue | undefined, t: number, fallback: number): number {
   return numberAt(value, t, fallback);
@@ -158,23 +180,6 @@ export function removeMidpoint(params: ParamMap, t: number): ParamMap {
   for (const [id, value] of Object.entries(params)) {
     out[id] =
       isAnimated(value) && value.keys.some((k) => k.t === t) ? removeKeyAt(value, t) : value;
-  }
-  return out;
-}
-
-/** 中間点の移動：すべてのパラメータの時刻 from のキーを to へ動かす（to にあるキーは置き換える） */
-export function moveMidpoint(params: ParamMap, from: number, to: number): ParamMap {
-  if (from === to) return params;
-  const out: ParamMap = {};
-  for (const [id, value] of Object.entries(params)) {
-    if (!isAnimated(value) || !value.keys.some((k) => k.t === from)) {
-      out[id] = value;
-      continue;
-    }
-    const moved: Keyframe[] = value.keys
-      .filter((k) => k.t !== to)
-      .map((k) => (k.t === from ? { ...k, t: to } : k));
-    out[id] = { keys: normalizeKeys(moved) };
   }
   return out;
 }

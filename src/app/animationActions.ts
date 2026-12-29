@@ -4,16 +4,18 @@ import {
   addMidpoint,
   clearAnimation,
   hasKeyAt,
-  moveMidpoint,
   neighborKey,
   removeKeyAt,
+  removeKeysAt,
   removeMidpoint,
   setEaseAt,
   setValueAt,
+  shiftKeysAt,
+  stopKeysAt,
 } from '../core/animation/keys';
 import type { KeyTarget } from '../core/animation/lanes';
 import { getEffectDef } from '../core/effects/definitions';
-import type { Ease, ParamMap, ParamValue, TimelineObject } from '../core/model/types';
+import type { Animated, Ease, ParamMap, ParamValue, TimelineObject } from '../core/model/types';
 import { getObjectDef } from '../core/objects/definitions';
 import type { NumberParamDef, ParamDef } from '../core/params/defs';
 import { lengthFollowsSpeed, lengthForSpeed, speedOf } from '../core/timeline/speed';
@@ -176,63 +178,56 @@ export function toggleKeyAtPlayhead(
   }
 }
 
-/** 複数の値をまとめて書き換える（キーフレームのまとめての移動・削除・追加） */
-function updateTargets(
+/** 値ごとの、対象のキーフレームの時刻（オブジェクトの先頭から） */
+export interface KeySelection extends KeyTarget {
+  times: number[];
+}
+
+/** キーフレームのある値をまとめて書き換える（1 つの操作として履歴に残す） */
+function editAnimated<T extends KeyTarget>(
   objectId: string,
   label: string,
-  targets: KeyTarget[],
-  fn: (params: ParamMap) => ParamMap,
+  targets: T[],
+  fn: (value: Animated, target: T) => ParamValue,
 ): void {
   const { sceneId } = getState();
   commit(label, (draft) => {
     const o = draft.scenes.find((s) => s.id === sceneId)?.objects.find((x) => x.id === objectId);
     if (!o) return;
-    for (const { paramId, effectId } of targets) {
-      const owner = effectId ? o.effects.find((e) => e.id === effectId) : o;
-      const value = owner?.params[paramId] as ParamValue | undefined;
-      if (!owner || value === undefined) continue;
-      Object.assign(owner.params, fn({ [paramId]: value }));
+    for (const target of targets) {
+      const owner = target.effectId ? o.effects.find((e) => e.id === target.effectId) : o;
+      const params = owner?.params as ParamMap | undefined;
+      const value = params?.[target.paramId];
+      if (params && isAnimated(value)) params[target.paramId] = fn(value, target);
     }
   });
 }
 
-/** 時刻 at（オブジェクトの先頭から）のキーフレームを削除する */
-export function deleteKeys(objectId: string, targets: KeyTarget[], at: number): void {
-  updateTargets(objectId, t('キーフレームの削除'), targets, (p) => removeMidpoint(p, at));
+export function deleteKeys(objectId: string, selection: KeySelection[]): void {
+  editAnimated(objectId, t('キーフレームの削除'), selection, (v, s) => removeKeysAt(v, s.times));
 }
 
-/** 時刻 from のキーフレームを to へ動かす（to にあるものは置き換える） */
-export function moveKeys(objectId: string, targets: KeyTarget[], from: number, to: number): void {
-  updateTargets(objectId, t('キーフレームの移動'), targets, (p) => moveMidpoint(p, from, to));
+/** 選んだキーフレームを d フレームだけ動かす */
+export function moveKeys(objectId: string, selection: KeySelection[], d: number): void {
+  editAnimated(objectId, t('キーフレームの移動'), selection, (v, s) => shiftKeysAt(v, s.times, d));
 }
 
 /** 時刻 at に、その時刻の値のままキーフレームを追加する */
 export function addKeys(objectId: string, targets: KeyTarget[], at: number): void {
-  updateTargets(
-    objectId,
-    t('キーフレームの追加'),
-    targets,
-    (p) =>
-      Object.fromEntries(
-        Object.entries(p).map(([id, v]) => [id, isAnimated(v) ? addKeyAt(v, at, 0) : v]),
-      ) as ParamMap,
-  );
+  editAnimated(objectId, t('キーフレームの追加'), targets, (v) => addKeyAt(v, at, 0));
 }
 
-/** 動きをやめて、再生位置の値に固定する */
-export function stopAnimation(objectId: string, targets: KeyTarget[]): void {
+/** 時刻 at で動きを止める（それまでの動きは残す） */
+export function stopKeys(objectId: string, targets: KeyTarget[], at: number): void {
+  editAnimated(objectId, t('ここで動きを止める'), targets, (v) => stopKeysAt(v, at));
+}
+
+/** キーフレームをすべて消して、再生位置の値に固定する */
+export function clearKeys(objectId: string, targets: KeyTarget[]): void {
   const obj = findObject(objectId);
   if (!obj) return;
   const at = localFrameOf(obj);
-  updateTargets(
-    objectId,
-    t('動きをやめる'),
-    targets,
-    (p) =>
-      Object.fromEntries(
-        Object.entries(p).map(([id, v]) => [id, isAnimated(v) ? clearAnimation(v, at, 0) : v]),
-      ) as ParamMap,
-  );
+  editAnimated(objectId, t('キーフレームをすべて削除'), targets, (v) => clearAnimation(v, at, 0));
 }
 
 export function setEaseAtPlayhead(

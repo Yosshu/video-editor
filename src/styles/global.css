@@ -167,6 +167,11 @@ textarea {
   font-size: 12px;
 }
 
+.link-button:disabled {
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+
 .dim {
   color: var(--text-dim);
 }
@@ -1436,6 +1441,7 @@ kbd {
   background: var(--bg-elevated);
 }
 .tl-lane {
+  user-select: none;
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--row-line);
@@ -1498,6 +1504,9 @@ kbd {
   scale: 1.25;
 }
 .lane-key:focus {
+  outline: none;
+}
+.lane-key.picked {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
