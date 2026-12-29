@@ -7,9 +7,9 @@ export function UpdateBanner() {
   if (!ready) return null;
   return (
     <div className="update-banner" role="status">
-      {t('新しいバージョンがあります。')}
+      {t('このアプリの新しいバージョンがあります。')}
       <button type="button" className="primary" onClick={applyUpdate}>
-        {t('更新して読み込み直す')}
+        {t('ページを更新する')}
       </button>
       <button type="button" onClick={() => usePwa.setState({ updateReady: false })}>
         {t('あとで')}
