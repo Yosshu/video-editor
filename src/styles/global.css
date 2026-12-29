@@ -1849,6 +1849,16 @@ kbd {
   stroke-dasharray: 4 4;
 }
 
+/* 矢印キーで位置を調整できる間は、選択の枠を濃くする */
+.nudging .selection-outline {
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.nudging .handles .handle {
+  fill: var(--accent);
+  stroke: #fff;
+}
+
 /* 吸着して、そろっている所の線 */
 .align-line {
   stroke: #ff4d8d;

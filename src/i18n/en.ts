@@ -1003,4 +1003,7 @@ export const EN: Record<string, string> = {
   選んだ文字の書式: 'Format selected text',
   '{0}を付ける': 'Apply {0}',
   付ける: 'Apply',
+  位置の調整: 'Nudge position',
+  '矢印キー（プレビューでクリックした後）': 'Arrow keys (after clicking in the preview)',
+  '位置を 1px ずつ調整（Shift を押しながらで 10px）': 'Nudge by 1px (10px with Shift)',
 };

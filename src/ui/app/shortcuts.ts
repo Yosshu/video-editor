@@ -235,6 +235,10 @@ export const MOUSE_HINTS: { keys: string; label: string }[] = [
   },
   { keys: 'Ctrl + ホイール', label: 'タイムラインの拡大縮小' },
   {
+    keys: '矢印キー（プレビューでクリックした後）',
+    label: '位置を 1px ずつ調整（Shift を押しながらで 10px）',
+  },
+  {
     keys: 'Shift + ドラッグ（プレビュー）',
     label: '移動を水平・垂直に限定／回転は 15° 刻み、大きさは 10 刻み',
   },

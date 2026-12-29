@@ -31,6 +31,11 @@ export interface UiState {
   snap: boolean;
   /** プレビューで動かすとき、画面やほかのオブジェクトにそろえるか */
   previewSnap: boolean;
+  /**
+   * プレビューで最後に触ったときの選択（オブジェクトの ID）。今の選択と同じ間は、矢印キーで位置を調整できる。
+   * プレビューの外を触ると null に戻る
+   */
+  previewPicked: string[] | null;
   /** プレビューの補助表示 */
   previewGuides: { grid: boolean; safeArea: boolean };
   /** 解像度を変えるとき、中身も一緒に拡大・縮小するか */
@@ -50,6 +55,7 @@ export const useUi = create<UiState>(() => ({
   contextMenu: null,
   snap: true,
   previewSnap: true,
+  previewPicked: null,
   previewGuides: { grid: false, safeArea: false },
   scaleContents: false,
   crop: false,

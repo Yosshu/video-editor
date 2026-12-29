@@ -80,6 +80,38 @@ function commitTransform(
   );
 }
 
+/** 画面上で (dx, dy) だけ動かす。続けて動かした分は 1 つの操作にまとめる */
+export function nudgeObjects(items: ComposedItem[], dx: number, dy: number): void {
+  const state = getState();
+  const { sceneId, playhead } = state;
+  const objects = currentScene(state).objects;
+  commit(
+    t('位置の調整'),
+    (draft) => {
+      const scene = draft.scenes.find((s) => s.id === sceneId);
+      for (const item of items) {
+        const start = objects.find((o) => o.id === item.objectId);
+        const o = scene?.objects.find((x) => x.id === item.objectId);
+        if (!start || !o) continue;
+        const p = paramsAt(start);
+        // グループ制御で拡大・回転しているときは、移動量をオブジェクト自身の座標に直す
+        const own = rotate(dx, dy, -item.outer.rotation);
+        (['x', 'y'] as const).forEach((id, i) => {
+          const shift = round(own[i] / (item.outer.scale || 1), 2);
+          // 式で決めている位置は変えない
+          if (shift === 0 || isExpression(start.params[id])) return;
+          o.params[id] = setValueAt(
+            start.params[id],
+            localFrameOf(start),
+            round(Number(p[id]) + shift, 2),
+          );
+        });
+      }
+    },
+    { mergeKey: `nudge:${playhead}:${items.map((i) => i.objectId).join(',')}` },
+  );
+}
+
 function trimValues(trim: Trim): Record<string, number> {
   return Object.fromEntries(
     (Object.keys(TRIM_PARAM) as TrimSide[]).map((side) => [

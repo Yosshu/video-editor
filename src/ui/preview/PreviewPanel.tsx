@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { localFrameOf, setParamAtPlayhead } from '../../app/animationActions';
-import { startHandleDrag } from '../../app/transformActions';
+import { nudgeObjects, startHandleDrag } from '../../app/transformActions';
 import { valueAt } from '../../core/animation/interpolate';
 import { canTrim } from '../../core/objects/definitions';
 import {
@@ -43,6 +43,14 @@ const MIN_EDGE = 40;
 /** 吸着する距離と、クリックをドラッグとみなす距離（px） */
 const SNAP_PX = 6;
 const DRAG_PX = 3;
+
+/** 矢印キーで動かす向き */
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 
 interface Size {
   width: number;
@@ -141,6 +149,7 @@ export function PreviewPanel() {
   /** ドラッグ中に、そろっている所へ出す線 */
   const [alignLines, setAlignLines] = useState<AlignLine[]>([]);
   const crop = useUi((s) => s.crop);
+  const picked = useUi((s) => s.previewPicked);
   const trim = useUi((s) => s.trim);
   const playing = useEditor((s) => s.playing);
   const lockedLayers = useEditor((s) =>
@@ -215,8 +224,20 @@ export function PreviewPanel() {
     target.addEventListener('pointercancel', up);
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  /** プレビューの、画面の外（灰色の所）を押したら、選択を外す */
+  const onAreaPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || e.target !== e.currentTarget || crop) return;
+    if (trim) useUi.setState({ trim: null });
+    else setSelection([]);
+  };
+
+  const onOverlayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    onPointerDown(e);
+    useUi.setState({ previewPicked: getState().selection });
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const toScene = (cx: number, cy: number) => [
       ((cx - rect.left) / rect.width - 0.5) * sceneW,
@@ -397,6 +418,46 @@ export function PreviewPanel() {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [trimId]);
 
+  // 矢印キーでの位置の調整：プレビューで触ったものを、選び続けている間だけ
+  const locked = lockedLayers.split(',');
+  const movable = selectedItems.filter((i) => !locked.includes(String(i.layer)));
+  const nudging =
+    !trim &&
+    movable.length > 0 &&
+    picked !== null &&
+    picked.length === selection.length &&
+    picked.every((id) => selection.includes(id));
+  useEffect(() => {
+    if (!picked) return;
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Node && containerRef.current?.contains(e.target)) return;
+      useUi.setState({ previewPicked: null });
+    };
+    window.addEventListener('pointerdown', outside, true);
+    return () => window.removeEventListener('pointerdown', outside, true);
+  }, [picked]);
+  useEffect(() => {
+    if (!nudging) return;
+    const onKey = (e: KeyboardEvent) => {
+      const { dialog, contextMenu } = useUi.getState();
+      if (dialog || contextMenu || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+      const dir = ARROWS[e.key];
+      if (dir) {
+        playback.pause();
+        const step = e.shiftKey ? 10 : 1;
+        nudgeObjects(movable, dir[0] * step, dir[1] * step);
+      } else if (e.key === 'Escape') {
+        useUi.setState({ previewPicked: null });
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
   /** 角と、上下左右の中央のつまみの位置。短い辺の中央は、角と重なるので出さない */
   const sizeHandles = (item: ComposedItem, pts: number[][]) => {
     const width = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
@@ -432,7 +493,7 @@ export function PreviewPanel() {
       aria-label={t('プレビュー')}
       {...{ [FULLSCREEN_ATTR]: '' }}
     >
-      <div className="preview-area" ref={containerRef}>
+      <div className="preview-area" ref={containerRef} onPointerDown={onAreaPointerDown}>
         {error ? (
           <p className="error-text">{t('プレビューを表示できません：{0}', error)}</p>
         ) : (
@@ -443,7 +504,10 @@ export function PreviewPanel() {
               style={{ width: displayW, height: displayH }}
               data-testid="preview-canvas"
             />
-            <div className="preview-overlay" onPointerDown={onPointerDown}>
+            <div
+              className={`preview-overlay ${nudging ? 'nudging' : ''}`}
+              onPointerDown={onOverlayPointerDown}
+            >
               <svg width={displayW} height={displayH}>
                 {guides.grid && (
                   <g className="guide-grid">
