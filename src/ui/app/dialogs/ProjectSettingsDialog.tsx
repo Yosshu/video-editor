@@ -5,6 +5,7 @@ import { RESOLUTION_PRESETS } from '../../../core/project/factory';
 import { useEditor } from '../../../state/store';
 import { closeDialog, useUi } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { ColorInput } from '../../common/ColorInput';
 import { NumberInput } from '../../common/NumberInput';
 import { ScaleContentsCheck } from '../../common/ScaleContentsCheck';
 import { t } from '../../../i18n';
@@ -133,11 +134,10 @@ export function ProjectSettingsDialog() {
           <option value={48000}>48000 Hz</option>
         </select>
         <label htmlFor="ps-bg">{t('背景色')}</label>
-        <input
+        <ColorInput
           id="ps-bg"
-          type="color"
           value={settings.backgroundColor}
-          onChange={(e) => updateProjectSettings({ backgroundColor: e.target.value })}
+          onChange={(backgroundColor) => updateProjectSettings({ backgroundColor })}
         />
       </div>
       <p className="hint">

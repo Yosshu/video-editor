@@ -982,4 +982,8 @@ export const EN: Record<string, string> = {
   '動かすときに、画面の端・中央やほかのオブジェクトにそろえる':
     'Align to the frame edges, center, and other objects while dragging',
   '吸着せずに移動（タイムライン・プレビュー）': 'Move without snapping (timeline and preview)',
+  色の一覧: 'Color palette',
+  基本の色: 'Basic colors',
+  標準の色: 'Standard colors',
+  'その他の色…': 'More colors…',
 };

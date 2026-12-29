@@ -5,6 +5,7 @@ import { newProject } from '../../../app/projectFile';
 import { getState } from '../../../state/store';
 import { closeDialog } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { ColorInput } from '../../common/ColorInput';
 import { NumberInput } from '../../common/NumberInput';
 import { t } from '../../../i18n';
 
@@ -100,12 +101,7 @@ export function NewProjectDialog() {
           <option value={48000}>48000 Hz</option>
         </select>
         <label htmlFor="np-bg">{t('背景色')}</label>
-        <input
-          id="np-bg"
-          type="color"
-          value={background}
-          onChange={(e) => setBackground(e.target.value)}
-        />
+        <ColorInput id="np-bg" value={background} onChange={setBackground} />
       </div>
     </Dialog>
   );

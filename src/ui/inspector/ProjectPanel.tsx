@@ -3,6 +3,7 @@ import { FPS_PRESETS, fpsValue } from '../../core/model/time';
 import { RESOLUTION_PRESETS } from '../../core/project/factory';
 import { getState, notify, useEditor } from '../../state/store';
 import { openDialog, useUi } from '../../state/ui';
+import { ColorInput } from '../common/ColorInput';
 import { NumberInput } from '../common/NumberInput';
 import { ScaleContentsCheck } from '../common/ScaleContentsCheck';
 import { t } from '../../i18n';
@@ -108,11 +109,10 @@ export function ProjectPanel() {
         <label htmlFor="pp-bg" className="field-label">
           {t('背景色')}
         </label>
-        <input
+        <ColorInput
           id="pp-bg"
-          type="color"
           value={settings.backgroundColor}
-          onChange={(e) => updateProjectSettings({ backgroundColor: e.target.value })}
+          onChange={(backgroundColor) => updateProjectSettings({ backgroundColor })}
         />
       </div>
       <button

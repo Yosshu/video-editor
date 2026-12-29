@@ -11,6 +11,7 @@ import type {
 import { clampNumber } from '../../core/params/defs';
 import { roundToStep } from '../../core/params/numberText';
 import { groupUntilPointerUp } from '../common/gesture';
+import { ColorInput } from '../common/ColorInput';
 import { NumberInput } from '../common/NumberInput';
 import { t } from '../../i18n';
 
@@ -136,13 +137,7 @@ export function ColorField({ def, value, onChange, disabled }: FieldProps<ColorP
         {t(def.label)}
       </label>
       <div className="field-input-row">
-        <input
-          id={id}
-          type="color"
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-        />
+        <ColorInput id={id} value={value} disabled={disabled} onChange={onChange} />
         <input
           type="text"
           className="color-text"
