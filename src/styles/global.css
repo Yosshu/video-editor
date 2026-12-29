@@ -1147,8 +1147,9 @@ textarea {
   right: 0;
 }
 
+/* 背景に溶けないよう、明るさのモードに合わせて変わる文字の色を使う */
 .tl-object.selected {
-  border: 2px solid #fff;
+  border: 2px solid var(--text);
 }
 
 .tl-object.locked {
