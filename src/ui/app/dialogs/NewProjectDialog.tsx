@@ -5,6 +5,7 @@ import { newProject } from '../../../app/projectFile';
 import { getState } from '../../../state/store';
 import { closeDialog } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { NumberInput } from '../../common/NumberInput';
 import { t } from '../../../i18n';
 
 export function NewProjectDialog() {
@@ -70,22 +71,14 @@ export function NewProjectDialog() {
         </select>
         <label htmlFor="np-width">{t('幅 × 高さ')}</label>
         <div className="inline">
-          <input
-            id="np-width"
-            type="number"
-            min={16}
-            max={8192}
-            value={width}
-            onChange={(e) => setWidth(Number(e.target.value))}
-          />
+          <NumberInput id="np-width" min={16} max={8192} value={width} onChange={setWidth} />
           <span>×</span>
-          <input
+          <NumberInput
             aria-label={t('高さ')}
-            type="number"
             min={16}
             max={8192}
             value={height}
-            onChange={(e) => setHeight(Number(e.target.value))}
+            onChange={setHeight}
           />
           <span>px</span>
         </div>

@@ -9,7 +9,9 @@ import type {
   TextParamDef,
 } from '../../core/params/defs';
 import { clampNumber } from '../../core/params/defs';
+import { roundToStep } from '../../core/params/numberText';
 import { groupUntilPointerUp } from '../common/gesture';
+import { NumberInput } from '../common/NumberInput';
 import { t } from '../../i18n';
 
 const COMMON_FONTS = [
@@ -31,12 +33,6 @@ const COMMON_FONTS = [
   'Impact',
 ];
 
-function roundTo(value: number, step: number | undefined): number {
-  const decimals = step && step < 1 ? Math.min(6, Math.ceil(-Math.log10(step))) : 0;
-  const f = 10 ** decimals;
-  return Math.round(value * f) / f;
-}
-
 interface FieldProps<D, V> {
   def: D;
   value: V;
@@ -54,7 +50,6 @@ export function NumberField({
   extra,
 }: FieldProps<NumberParamDef, number>) {
   const id = useId();
-  const [text, setText] = useState<string | null>(null);
   const dragRef = useRef<{ x: number; value: number; moved: boolean } | null>(null);
   /** 直前の操作がドラッグだったか（クリックで入力欄へ移るのを止めるため） */
   const moved = useRef(false);
@@ -65,7 +60,7 @@ export function NumberField({
 
   const commit = (v: number) => {
     if (!Number.isFinite(v)) return;
-    onChange(roundTo(clampNumber(def, v), def.step));
+    onChange(roundToStep(clampNumber(def, v), def.step));
   };
 
   return (
@@ -118,22 +113,14 @@ export function NumberField({
             onChange={(e) => commit(Number(e.target.value))}
           />
         )}
-        <input
+        <NumberInput
           id={id}
-          type="number"
-          className="number-input"
-          step={def.step ?? 1}
+          step={def.step}
           min={def.min}
           max={def.max}
           disabled={disabled}
-          value={text ?? String(roundTo(value, def.step))}
-          onFocus={() => setText(String(roundTo(value, def.step)))}
-          onChange={(e) => {
-            setText(e.target.value);
-            const v = Number(e.target.value);
-            if (e.target.value.trim() !== '' && Number.isFinite(v)) commit(v);
-          }}
-          onBlur={() => setText(null)}
+          value={roundToStep(value, def.step)}
+          onChange={commit}
         />
         {def.unit && <span className="unit">{t(def.unit)}</span>}
       </div>

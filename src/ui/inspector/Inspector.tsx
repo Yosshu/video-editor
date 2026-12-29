@@ -54,6 +54,7 @@ import { importMediaFiles } from '../../app/assets';
 import { pickFilesWithInput } from '../../storage/filePicker';
 import { currentScene, getState, setPlayhead, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
+import { NumberInput } from '../common/NumberInput';
 import { EaseEditor } from './EaseEditor';
 import { ProjectPanel } from './ProjectPanel';
 import {
@@ -223,8 +224,7 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
         <div className="special-ease">
           <label>
             {special.special === 'repeat' ? t('周期') : t('間隔')}
-            <input
-              type="number"
+            <NumberInput
               min={1}
               step={1}
               value={special.period}
@@ -233,26 +233,19 @@ function EaseRow({ target, def }: { target: Target; def: NumberParamDef }) {
                 t(def.label),
                 special.special === 'repeat' ? t('周期') : t('間隔'),
               )}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                if (v >= 1) setEase({ ...special, period: v });
-              }}
+              onChange={(v) => v >= 1 && setEase({ ...special, period: Math.round(v) })}
             />
             {t('フレーム')}
           </label>
           {special.special === 'shake' && (
             <label>
               {t('揺れ幅')}
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 step={0.1}
                 value={special.amount ?? 10}
                 aria-label={t('{0}の揺れ幅', t(def.label))}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (v >= 0) setEase({ ...special, amount: v });
-                }}
+                onChange={(v) => v >= 0 && setEase({ ...special, amount: v })}
               />
             </label>
           )}
@@ -845,27 +838,21 @@ function ObjectInspector({ obj }: { obj: TimelineObject }) {
         <summary>{t('時間')}</summary>
         <div className="timing-grid">
           <label htmlFor="ins-start">{t('開始')}</label>
-          <input
+          <NumberInput
             id="ins-start"
-            type="number"
             min={0}
             value={obj.start}
             disabled={locked}
-            onChange={(e) =>
-              e.target.value !== '' && setObjectTiming(obj.id, Number(e.target.value), obj.length)
-            }
+            onChange={(v) => setObjectTiming(obj.id, Math.round(v), obj.length)}
           />
           <span className="dim">{formatTimecode(obj.start, fps)}</span>
           <label htmlFor="ins-length">{t('長さ')}</label>
-          <input
+          <NumberInput
             id="ins-length"
-            type="number"
             min={1}
             value={obj.length}
             disabled={locked}
-            onChange={(e) =>
-              e.target.value !== '' && setObjectTiming(obj.id, obj.start, Number(e.target.value))
-            }
+            onChange={(v) => setObjectTiming(obj.id, obj.start, v)}
           />
           <span className="dim">
             {(obj.length / fpsValue(fps)).toFixed(2)} {t('秒')}

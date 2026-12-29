@@ -24,6 +24,7 @@ import { playback } from '../../../engine/playback/Playback';
 import { currentScene, getState, notify, useEditor } from '../../../state/store';
 import { closeDialog } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { NumberInput } from '../../common/NumberInput';
 import { formatBytes } from '../../common/format';
 import { t } from '../../../i18n';
 
@@ -542,22 +543,20 @@ export function ExportDialog() {
             </label>
             {rangeMode === 'custom' && (
               <div className="inline">
-                <input
-                  type="number"
+                <NumberInput
                   aria-label={t('開始フレーム')}
                   min={0}
                   max={duration}
                   value={rangeStart}
-                  onChange={(e) => setRangeStart(Number(e.target.value))}
+                  onChange={setRangeStart}
                 />
                 <span>〜</span>
-                <input
-                  type="number"
+                <NumberInput
                   aria-label={t('終了フレーム')}
                   min={0}
                   max={duration}
                   value={rangeEnd}
-                  onChange={(e) => setRangeEnd(Number(e.target.value))}
+                  onChange={setRangeEnd}
                 />
                 <span className="dim">{t('フレーム')}</span>
               </div>

@@ -4,6 +4,7 @@ import { DEFAULT_BEAT_GRID } from '../../../core/timeline/markers';
 import { currentScene, useEditor } from '../../../state/store';
 import { closeDialog } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { NumberInput } from '../../common/NumberInput';
 import { t } from '../../../i18n';
 
 /** BPM グリッドの設定（変更はすぐにタイムラインへ反映する） */
@@ -44,40 +45,35 @@ export function BeatGridDialog() {
           {t('タイムラインに拍の線を表示し、拍に吸着する')}
         </label>
         <label htmlFor="bg-bpm">BPM</label>
-        <input
+        <NumberInput
           id="bg-bpm"
-          type="number"
           min={1}
           max={1000}
           step={0.01}
           value={current.bpm}
-          onChange={(e) => {
-            const v = Number(e.target.value);
+          onChange={(v) => {
             if (v >= 1 && v <= 1000) update({ bpm: v });
           }}
         />
         <label htmlFor="bg-beats">{t('1 小節の拍数')}</label>
-        <input
+        <NumberInput
           id="bg-beats"
-          type="number"
           min={1}
           max={64}
           step={1}
           value={current.beatsPerBar}
-          onChange={(e) => {
-            const v = Math.round(Number(e.target.value));
-            if (v >= 1 && v <= 64) update({ beatsPerBar: v });
+          onChange={(v) => {
+            const beats = Math.round(v);
+            if (beats >= 1 && beats <= 64) update({ beatsPerBar: beats });
           }}
         />
         <label htmlFor="bg-offset">{t('1 拍目の位置')}</label>
         <span className="inline">
-          <input
+          <NumberInput
             id="bg-offset"
-            type="number"
             step={0.01}
             value={Math.round(framesToSeconds(current.offset, fps) * 1000) / 1000}
-            onChange={(e) => {
-              const v = Number(e.target.value);
+            onChange={(v) => {
               if (Number.isFinite(v)) update({ offset: secondsToFrames(v, fps) });
             }}
           />

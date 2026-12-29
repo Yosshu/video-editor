@@ -5,6 +5,7 @@ import { sortSequenceFiles } from '../../../engine/media/sequence';
 import { useEditor } from '../../../state/store';
 import { closeDialog } from '../../../state/ui';
 import { Dialog } from '../../common/Dialog';
+import { NumberInput } from '../../common/NumberInput';
 import { t } from '../../../i18n';
 
 /** 連番画像を 1 本の動画として読み込む */
@@ -47,15 +48,7 @@ export function ImageSequenceDialog({ files }: { files: File[] }) {
       <div className="form-grid">
         <label htmlFor="seq-fps">{t('フレームレート')}</label>
         <span className="inline">
-          <input
-            id="seq-fps"
-            type="number"
-            min={1}
-            max={240}
-            step={0.001}
-            value={fps}
-            onChange={(e) => setFps(Number(e.target.value))}
-          />
+          <NumberInput id="seq-fps" min={1} max={240} step={0.001} value={fps} onChange={setFps} />
           fps
         </span>
       </div>
