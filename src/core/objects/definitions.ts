@@ -628,6 +628,80 @@ const PARTICLE_PARAMS: ParamDef[] = [
 /** パーティクルの描画結果を使い回すかの判断に使う */
 export const PARTICLE_PARAM_IDS = PARTICLE_PARAMS.map((d) => d.id);
 
+const hasTextBox = (v: Record<string, unknown>) => v.boxFill === true || Number(v.boxLineWidth) > 0;
+
+/** テキストを囲む四角（塗りつぶしと枠線）。大きさは文字の量に合わせて変わる */
+const TEXT_BOX_PARAMS: ParamDef[] = [
+  { id: 'boxFill', label: '塗りつぶし', kind: 'boolean', default: false, group: 'テキストの枠' },
+  {
+    id: 'boxColor',
+    label: '塗りつぶしの色',
+    kind: 'color',
+    default: '#4f8cff',
+    group: 'テキストの枠',
+    visibleIf: (v) => v.boxFill === true,
+  },
+  {
+    id: 'boxOpacity',
+    label: '塗りつぶしの不透明度',
+    kind: 'number',
+    default: 100,
+    min: 0,
+    max: 100,
+    step: 1,
+    unit: '%',
+    animatable: true,
+    group: 'テキストの枠',
+    visibleIf: (v) => v.boxFill === true,
+  },
+  {
+    id: 'boxLineWidth',
+    label: '枠線の太さ（0でなし）',
+    kind: 'number',
+    default: 0,
+    min: 0,
+    max: 200,
+    sliderMax: 40,
+    step: 0.5,
+    unit: 'px',
+    group: 'テキストの枠',
+  },
+  {
+    id: 'boxLineColor',
+    label: '枠線の色',
+    kind: 'color',
+    default: '#ffffff',
+    group: 'テキストの枠',
+    visibleIf: (v) => Number(v.boxLineWidth) > 0,
+  },
+  {
+    id: 'boxPadding',
+    label: '余白',
+    kind: 'number',
+    default: 16,
+    min: 0,
+    max: 1000,
+    sliderMax: 200,
+    step: 1,
+    unit: 'px',
+    group: 'テキストの枠',
+    visibleIf: hasTextBox,
+  },
+  {
+    id: 'boxRadius',
+    label: '枠の角の丸み',
+    kind: 'number',
+    default: 0,
+    min: 0,
+    max: 1000,
+    sliderMax: 100,
+    step: 1,
+    unit: 'px',
+    group: 'テキストの枠',
+    visibleIf: hasTextBox,
+  },
+];
+
 export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
   video: {
     type: 'video',
@@ -726,6 +800,14 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
       { id: 'color', label: '文字色', kind: 'color', default: '#ffffff', group: 'テキスト' },
       { id: 'bold', label: '太字', kind: 'boolean', default: false, group: 'テキスト' },
       { id: 'italic', label: '斜体', kind: 'boolean', default: false, group: 'テキスト' },
+      { id: 'underline', label: '下線', kind: 'boolean', default: false, group: 'テキスト' },
+      {
+        id: 'strikethrough',
+        label: '取り消し線',
+        kind: 'boolean',
+        default: false,
+        group: 'テキスト',
+      },
       {
         id: 'align',
         label: '揃え',
@@ -763,6 +845,7 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
         unit: 'px',
         group: 'テキスト',
       },
+      ...TEXT_BOX_PARAMS,
       {
         id: 'outlineWidth',
         label: '縁取りの太さ',

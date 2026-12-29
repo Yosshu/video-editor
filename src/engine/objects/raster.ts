@@ -64,9 +64,17 @@ export function rasterizeText(
   const blockWidth = Math.max(1, ...widths);
   const blockHeight = Math.max(lineHeight, 1) * lines.length;
 
-  // 縁取りと影がはみ出す分の余白（中心を保つため上下左右で同じにする）
+  const boxFill = p.boxFill === true;
+  const boxLine = Number(p.boxLineWidth) * scale;
+  const hasBox = (boxFill || boxLine > 0) && widths.some((w) => w > 0);
+  const boxPadding = Number(p.boxPadding) * scale;
+
+  // 縁取り・影・枠がはみ出す分の余白（中心を保つため上下左右で同じにする）
   const pad = Math.ceil(
-    outline + Math.max(Math.abs(shadowX), Math.abs(shadowY)) + shadowBlur * 2 + size * 0.15 + 2,
+    Math.max(
+      outline + Math.max(Math.abs(shadowX), Math.abs(shadowY)) + shadowBlur * 2 + size * 0.15 + 2,
+      hasBox ? boxPadding + boxLine + 2 : 0,
+    ),
   );
   const canvas = createCanvas(blockWidth + pad * 2, blockHeight + pad * 2);
   const ctx = canvas.getContext('2d')!;
@@ -97,6 +105,55 @@ export function rasterizeText(
     });
   };
 
+  if (hasBox) {
+    // 枠線は、余白の外側に描く
+    const grow = boxPadding + boxLine / 2;
+    const w = blockWidth + grow * 2;
+    const h = blockHeight + grow * 2;
+    const radius = Number(p.boxRadius) * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(
+      pad - grow,
+      pad - grow,
+      w,
+      h,
+      radius > 0 ? Math.min(radius + boxLine / 2, w / 2, h / 2) : 0,
+    );
+    if (boxFill) {
+      ctx.globalAlpha = Math.min(1, Math.max(0, Number(p.boxOpacity) / 100));
+      ctx.fillStyle = String(p.boxColor);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (boxLine > 0) {
+      ctx.lineJoin = 'miter';
+      ctx.strokeStyle = String(p.boxLineColor);
+      ctx.lineWidth = boxLine;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 下線・取り消し線（行の中央からの位置）
+  const ruleOffsets = [
+    ...(p.underline === true ? [size * 0.46] : []),
+    ...(p.strikethrough === true ? [size * 0.04] : []),
+  ];
+  const ruleHeight = Math.max(1, size * 0.06);
+  /** 文字に沿った線を引く。grow は縁取りの分だけ太らせる量 */
+  const drawRules = (line: string, x: number, y: number, grow: number) => {
+    if (ruleOffsets.length === 0) return;
+    const w = ctx.measureText(line).width;
+    for (const offset of ruleOffsets)
+      ctx.fillRect(
+        x - grow,
+        y + offset - ruleHeight / 2 - grow,
+        w + grow * 2,
+        ruleHeight + grow * 2,
+      );
+  };
+
   if (shadow) {
     ctx.shadowColor = String(p.shadowColor);
     ctx.shadowOffsetX = shadowX;
@@ -106,11 +163,18 @@ export function rasterizeText(
   if (outline > 0) {
     ctx.strokeStyle = String(p.outlineColor);
     ctx.lineWidth = outline * 2;
-    drawPass((line, x, y) => ctx.strokeText(line, x, y));
+    ctx.fillStyle = String(p.outlineColor);
+    drawPass((line, x, y) => {
+      ctx.strokeText(line, x, y);
+      drawRules(line, x, y, outline);
+    });
     ctx.shadowColor = 'transparent';
   }
   ctx.fillStyle = String(p.color);
-  drawPass((line, x, y) => ctx.fillText(line, x, y));
+  drawPass((line, x, y) => {
+    ctx.fillText(line, x, y);
+    drawRules(line, x, y, 0);
+  });
 
   return { canvas, width: canvas.width / scale, height: canvas.height / scale };
 }

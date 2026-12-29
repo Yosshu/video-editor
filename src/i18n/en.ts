@@ -965,4 +965,14 @@ export const EN: Record<string, string> = {
     'Select several keyframes (drag to move them, Delete to remove them)',
   'キーフレーム {0} 個をすべて削除しますか？\n付けた動きはなくなり、今の値に固定されます。':
     'Delete all {0} keyframes?\nThe motion will be lost and the current value will be kept.',
+  下線: 'Underline',
+  取り消し線: 'Strikethrough',
+  テキストの枠: 'Text box',
+  塗りつぶし: 'Fill',
+  塗りつぶしの色: 'Fill color',
+  塗りつぶしの不透明度: 'Fill opacity',
+  '枠線の太さ（0でなし）': 'Border width (0 for none)',
+  枠線の色: 'Border color',
+  余白: 'Padding',
+  枠の角の丸み: 'Corner radius',
 };
