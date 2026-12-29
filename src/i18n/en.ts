@@ -986,4 +986,8 @@ export const EN: Record<string, string> = {
   基本の色: 'Basic colors',
   標準の色: 'Standard colors',
   'その他の色…': 'More colors…',
+  '← 色の一覧に戻る': '← Back to palette',
+  彩度と明るさ: 'Saturation and brightness',
+  '彩度 {0}%、明るさ {1}%': 'Saturation {0}%, brightness {1}%',
+  画面から色を拾う: 'Pick a color from the screen',
 };

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { BASIC_COLORS, PALETTE_COLUMNS, STANDARD_COLORS } from '../../core/params/palette';
 import { t } from '../../i18n';
+import { ColorPicker } from './ColorPicker';
 
 /** 一覧と色の欄の間、画面の端との間（px） */
 const GAP = 4;
 
 /**
- * 色の欄。押すと色の一覧を出し、「その他の色…」でブラウザの細かく選べる画面を開く。
+ * 色の欄。押すと色の一覧を出し、「その他の色…」で同じ場所を細かく決める画面に切り替える。
  * 一覧は popover なので、ダイアログの上にも出せ、外を押すか Esc で閉じる
  */
 export function ColorInput({
@@ -22,8 +23,9 @@ export function ColorInput({
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const nativeRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  /** 細かく決める画面を出しているか */
+  const [detail, setDetail] = useState(false);
 
   // 開いたら、欄のすぐ下に置く（下に入りきらなければ上）
   useEffect(() => {
@@ -49,7 +51,7 @@ export function ColorInput({
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
     };
-  }, [open]);
+  }, [open, detail]);
 
   const close = () => popoverRef.current?.hidePopover();
 
@@ -82,7 +84,7 @@ export function ColorInput({
       ArrowUp: -PALETTE_COLUMNS,
       ArrowDown: PALETTE_COLUMNS,
     }[e.key];
-    if (step === undefined) return;
+    if (step === undefined || detail) return;
     e.preventDefault();
     const buttons = [...e.currentTarget.querySelectorAll('button')];
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -104,17 +106,6 @@ export function ColorInput({
       >
         <span style={{ background: value }} />
       </button>
-      {/* 細かく選ぶ画面は、この見えない欄の位置に開く */}
-      <input
-        ref={nativeRef}
-        type="color"
-        className="color-native"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      />
       <div
         ref={popoverRef}
         popover="auto"
@@ -125,23 +116,29 @@ export function ColorInput({
           const next = e.newState === 'open';
           if (!next) e.currentTarget.style.visibility = '';
           setOpen(next);
+          setDetail(false);
         }}
         onKeyDown={onKeyDown}
       >
-        {open && (
+        {open && detail && (
+          <>
+            <button
+              type="button"
+              className="link-button palette-back"
+              onClick={() => setDetail(false)}
+            >
+              {t('← 色の一覧に戻る')}
+            </button>
+            <ColorPicker value={value} onChange={onChange} />
+          </>
+        )}
+        {open && !detail && (
           <>
             <h3>{t('基本の色')}</h3>
             {swatches(BASIC_COLORS)}
             <h3>{t('標準の色')}</h3>
             {swatches(STANDARD_COLORS)}
-            <button
-              type="button"
-              className="palette-more"
-              onClick={() => {
-                close();
-                nativeRef.current?.click();
-              }}
-            >
+            <button type="button" className="palette-more" onClick={() => setDetail(true)}>
               <span className="palette-wheel" aria-hidden="true" />
               {t('その他の色…')}
             </button>

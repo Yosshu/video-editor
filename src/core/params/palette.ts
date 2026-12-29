@@ -1,17 +1,19 @@
 /** 色の一覧（色の欄を押したときに最初に出すもの） */
 
-/** 基本の色。左から並べ、それぞれの下に濃淡を出す */
-const BASE = [
-  '#ffffff',
-  '#000000',
-  '#8a8f98',
-  '#1f3a5f',
-  '#4f8cff',
-  '#14a3a8',
-  '#3aa655',
-  '#f2b705',
+/** 白から黒まで */
+const NEUTRALS = ['#ffffff', '#dcdee2', '#b4b8bf', '#80858e', '#44484f', '#000000'];
+
+/** 濃淡のもとの色（虹の順） */
+const HUES = [
   '#e5484d',
+  '#f0803c',
+  '#f2b705',
+  '#3aa655',
+  '#14a3a8',
+  '#2fa8e0',
+  '#4f8cff',
   '#8b5cf6',
+  '#e0559b',
 ];
 
 /** 標準の色（はっきりした色） */
@@ -28,9 +30,6 @@ export const STANDARD_COLORS = [
   '#8000ff',
 ];
 
-/** 1 行に並べる数 */
-export const PALETTE_COLUMNS = BASE.length;
-
 /** color に白（黒）を amount（0〜1）だけ混ぜる */
 export function mixColor(color: string, target: 'white' | 'black', amount: number): string {
   const to = target === 'white' ? 255 : 0;
@@ -43,19 +42,20 @@ export function mixColor(color: string, target: 'white' | 'black', amount: numbe
   return `#${part(1)}${part(3)}${part(5)}`;
 }
 
-function shades(color: string): string[] {
-  // 白は暗くするだけ、黒は明るくするだけ
-  if (color === '#ffffff')
-    return [0.05, 0.15, 0.25, 0.35, 0.45].map((k) => mixColor(color, 'black', k));
-  if (color === '#000000')
-    return [0.5, 0.35, 0.25, 0.15, 0.05].map((k) => mixColor(color, 'white', k));
-  return [
-    ...[0.8, 0.6, 0.4].map((k) => mixColor(color, 'white', k)),
-    ...[0.25, 0.5].map((k) => mixColor(color, 'black', k)),
-  ];
-}
+/** 1 列分。どの列も、上から下へ明るい色から暗い色に並べる */
+const shades = (color: string) => [
+  mixColor(color, 'white', 0.8),
+  mixColor(color, 'white', 0.55),
+  mixColor(color, 'white', 0.28),
+  color,
+  mixColor(color, 'black', 0.3),
+  mixColor(color, 'black', 0.55),
+];
 
-const columns = BASE.map((c) => [c, ...shades(c)]);
+const columns = [NEUTRALS, ...HUES.map(shades)];
 
-/** 基本の色と濃淡。行ごとに左から並べたもの */
-export const BASIC_COLORS = columns[0].flatMap((_, row) => columns.map((c) => c[row]));
+/** 1 行に並べる数 */
+export const PALETTE_COLUMNS = columns.length;
+
+/** 基本の色。行ごとに左から並べたもの */
+export const BASIC_COLORS = NEUTRALS.flatMap((_, row) => columns.map((c) => c[row]));

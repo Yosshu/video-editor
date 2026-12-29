@@ -27,14 +27,31 @@ test('色の一覧から選べ、「その他の色」で細かく選べる', as
   await expect(swatch).toBeVisible();
   await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([255, 0, 0]);
 
-  // 「その他の色」は、ブラウザの細かく選ぶ画面を開く
+  // 「その他の色」で細かく決める画面に切り替わり、すぐに反映される
   await swatch.click();
-  const native = page.locator('.color-input', { has: swatch }).locator('input[type="color"]');
-  await native.evaluate((el) => el.addEventListener('click', () => (el.dataset.opened = '1')));
   await palette.getByRole('button', { name: 'その他の色…' }).click();
-  await expect(native).toHaveAttribute('data-opened', '1');
-  await native.fill('#123456');
-  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([18, 52, 86]);
+  await palette.getByRole('spinbutton', { name: 'G' }).fill('128');
+  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([255, 128, 0]);
+  await palette.getByRole('spinbutton', { name: 'G' }).press('Enter');
+  const area = (await palette.getByRole('slider', { name: '彩度と明るさ' }).boundingBox())!;
+  await page.mouse.move(area.x + 100, area.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 20, area.y + 20, { steps: 4 });
+  // 左上の外まで引くと白
+  await page.mouse.move(area.x - 30, area.y - 30, { steps: 4 });
+  await page.mouse.up();
+  await expect(palette).toBeVisible();
+  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([255, 255, 255]);
+
+  // 一覧に戻って選び直せる
+  await palette.getByRole('button', { name: '色の一覧に戻る' }).click();
+  await expect(palette.getByRole('button', { name: '#ffffff' })).toBeFocused();
+  await palette.getByRole('button', { name: '#4f8cff' }).click();
+  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([79, 140, 255]);
+  // ドラッグ中の変更は、1 回の「元に戻す」で戻る
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual([255, 128, 0]);
   await expect(timelineObjects(page)).toHaveCount(1);
 });
 
