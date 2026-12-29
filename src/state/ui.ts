@@ -36,6 +36,8 @@ export interface UiState {
    * プレビューの外を触ると null に戻る
    */
   previewPicked: string[] | null;
+  /** 最後に触ったのが設定パネルか（その間は、矢印キーで再生位置を動かさない） */
+  inspectorTouched: boolean;
   /** プレビューの補助表示 */
   previewGuides: { grid: boolean; safeArea: boolean };
   /** 解像度を変えるとき、中身も一緒に拡大・縮小するか */
@@ -56,6 +58,7 @@ export const useUi = create<UiState>(() => ({
   snap: true,
   previewSnap: true,
   previewPicked: null,
+  inspectorTouched: false,
   previewGuides: { grid: false, safeArea: false },
   scaleContents: false,
   crop: false,

@@ -879,6 +879,13 @@ textarea {
   min-width: 18px;
 }
 
+/* 矢印キーで値を変えられることが分かるよう、クリックで選んだときも枠を出す */
+.field input[type='range']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 .color-text {
   width: 90px;
   font-family: ui-monospace, monospace;

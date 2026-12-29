@@ -92,3 +92,11 @@ export function clampNumber(def: NumberParamDef, value: number): number {
   if (def.max !== undefined) v = Math.min(def.max, v);
   return v;
 }
+
+/**
+ * スライダーを矢印キーで動かすときの 1 回分。
+ * ↑ ↓ は 1、← → はパラメータごとの刻み（0.1 より細かいものは、押す回数が多くなりすぎるので 0.1）
+ */
+export function arrowStep(def: NumberParamDef, fine: boolean): number {
+  return Math.max(def.step ?? 1, fine ? 0.1 : 1);
+}

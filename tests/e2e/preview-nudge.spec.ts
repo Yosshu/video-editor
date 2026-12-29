@@ -41,19 +41,20 @@ test('プレビューで触った後だけ、矢印キーで位置を調整で�
   await expect(spin(page, 'Y')).toHaveValue('0');
   await expect(nudging(page)).toHaveCount(1);
 
-  // 設定パネルやタイムラインを触ると、選択したまま普通の状態に戻る
-  await page.getByText('配置', { exact: true }).click();
+  // 設定パネルやタイムラインを触ると、選択したまま普通の状態に戻る（設定パネルでは再生位置も動かない）
+  await page.locator('.inspector-title').click({ position: { x: 5, y: 5 } });
   await expect(nudging(page)).toHaveCount(0);
   await expect(outline(page)).toHaveCount(1);
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => playheadX(page)).toBe(x0);
+  await expect(spin(page, 'X')).toHaveValue('0');
+  expect(await playheadX(page)).toBe(x0 + 4);
 
   await clickCenter(page);
   await expect(nudging(page)).toHaveCount(1);
   await timelineObjects(page).first().click();
   await expect(nudging(page)).toHaveCount(0);
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => playheadX(page)).toBe(x0 + 4);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => playheadX(page)).toBe(x0);
 
   // Esc は 1 回目で普通の状態に、2 回目で選択を外す
   await clickCenter(page);

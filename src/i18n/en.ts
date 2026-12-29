@@ -1006,4 +1006,7 @@ export const EN: Record<string, string> = {
   位置の調整: 'Nudge position',
   '矢印キー（プレビューでクリックした後）': 'Arrow keys (after clicking in the preview)',
   '位置を 1px ずつ調整（Shift を押しながらで 10px）': 'Nudge by 1px (10px with Shift)',
+  '矢印キー（設定のスライダーを選んだ後）': 'Arrow keys (after selecting a slider in the settings)',
+  '値を少しずつ変える（Shift を押しながらで 10 倍）':
+    'Change the value step by step (10× with Shift)',
 };

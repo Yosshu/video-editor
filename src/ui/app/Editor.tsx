@@ -4,6 +4,7 @@ import { checkAutosave, openProjectFile, startAutosave } from '../../app/project
 import { isProjectFileName } from '../../engine/media/detect';
 import { setupPreviewAudio } from '../../engine/preview/previewMediaInstance';
 import { getState } from '../../state/store';
+import { useUi } from '../../state/ui';
 import { Inspector } from '../inspector/Inspector';
 import { MediaBin } from '../media-bin/MediaBin';
 import { PreviewPanel } from '../preview/PreviewPanel';
@@ -31,6 +32,11 @@ export function Editor() {
   useEffect(() => {
     setupPreviewAudio();
     window.addEventListener('keydown', handleShortcut);
+    const trackTouched = (e: PointerEvent) =>
+      useUi.setState({
+        inspectorTouched: e.target instanceof Element && e.target.closest('.inspector') !== null,
+      });
+    window.addEventListener('pointerdown', trackTouched, true);
     const stopAutosave = startAutosave();
     // インストールしたアプリで編集ファイルを開いたとき（ダブルクリックなど）
     let launched = false;
@@ -53,6 +59,7 @@ export function Editor() {
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       window.removeEventListener('keydown', handleShortcut);
+      window.removeEventListener('pointerdown', trackTouched, true);
       window.removeEventListener('beforeunload', beforeUnload);
       stopAutosave();
     };

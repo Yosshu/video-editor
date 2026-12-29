@@ -8,7 +8,7 @@ import type {
   SelectParamDef,
   TextParamDef,
 } from '../../core/params/defs';
-import { clampNumber } from '../../core/params/defs';
+import { arrowStep, clampNumber } from '../../core/params/defs';
 import { roundToStep } from '../../core/params/numberText';
 import { groupUntilPointerUp } from '../common/gesture';
 import { ColorInput } from '../common/ColorInput';
@@ -116,6 +116,14 @@ export function NumberField({
             // スライダーをドラッグしている間の変更は 1 つの操作にまとめる
             onPointerDown={(e) => e.button === 0 && groupUntilPointerUp()}
             onChange={(e) => commit(Number(e.target.value))}
+            onKeyDown={(e) => {
+              const sign = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+              if (!sign || e.ctrlKey || e.metaKey || e.altKey) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const fine = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+              commit(value + sign * arrowStep(def, fine) * (e.shiftKey ? 10 : 1));
+            }}
           />
         )}
         <NumberInput

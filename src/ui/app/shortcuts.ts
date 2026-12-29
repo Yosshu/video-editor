@@ -233,6 +233,10 @@ export const MOUSE_HINTS: { keys: string; label: string }[] = [
     keys: 'Shift + クリック（キーフレーム）',
     label: '複数のキーフレームを選ぶ（ドラッグでまとめて移動、Delete でまとめて削除）',
   },
+  {
+    keys: '矢印キー（設定のスライダーを選んだ後）',
+    label: '値を少しずつ変える（Shift を押しながらで 10 倍）',
+  },
   { keys: 'Ctrl + ホイール', label: 'タイムラインの拡大縮小' },
   {
     keys: '矢印キー（プレビューでクリックした後）',
@@ -333,6 +337,11 @@ export function handleShortcut(e: KeyboardEvent): void {
   if (useUi.getState().dialog || useUi.getState().contextMenu) return;
   const key = keyString(e);
   if (!key) return;
+  // 設定パネルを触っている間は、値を直しているうちに再生位置が動かないようにする
+  const inInspector =
+    useUi.getState().inspectorTouched ||
+    (e.target instanceof Element && e.target.closest('.inspector') !== null);
+  if (inInspector && e.code.startsWith('Arrow')) return;
   const command = commandForKey(key);
   if (!command) return;
   if (!command.whileTyping && isTyping(e.target)) return;
