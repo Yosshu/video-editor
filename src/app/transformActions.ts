@@ -129,11 +129,13 @@ export function startHandleDrag(item: ComposedItem, dir: HandleDir): HandleDrag 
   /** 切る前の大きさ（表示の大きさ） */
   const fullW = box.width / (1 - trim.left - trim.right);
   const fullH = box.height / (1 - trim.top - trim.bottom);
+  /** 座標の点の場所（テキスト以外は中心） */
+  const anchor = item.anchor ?? { hx: 0, hy: 0 };
   const positionFixed = isExpression(start.params.x) || isExpression(start.params.y);
 
   return {
     resize(dx, dy, { step, fromCenter }) {
-      // 大きさがアニメーションしているときに位置もずらすと、ほかの時刻の見え方まで変わるので中心を固定する
+      // 大きさがアニメーションしているときに位置もずらすと、ほかの時刻の見え方まで変わるので、座標の点を固定する
       const corner = dir.hx !== 0 && dir.hy !== 0;
       const sized = findParamDef(start.type, 'width') !== undefined;
       const ids = corner
@@ -142,7 +144,8 @@ export function startHandleDrag(item: ComposedItem, dir: HandleDir): HandleDrag 
           ? [sized ? 'width' : 'scaleX']
           : [sized ? 'height' : 'scaleY'];
       const id = ids[0];
-      const centered = fromCenter || positionFixed || isAnimated(start.params[id]);
+      const fixed = positionFixed || isAnimated(start.params[id]);
+      const centered = fromCenter || fixed;
       const { fx, fy } = resizeFactors(box, dir, ...toOwn(dx, dy), centered);
       const f = corner || dir.hx !== 0 ? fx : fy;
       const def = findParamDef(start.type, id);
@@ -172,7 +175,15 @@ export function startHandleDrag(item: ComposedItem, dir: HandleDir): HandleDrag 
         at,
         t('大きさの変更'),
         { [id]: value },
-        centered ? [0, 0] : roundShift(anchorShift(box, to, dir), 1),
+        fixed
+          ? [0, 0]
+          : roundShift(
+              anchorShift(box, to, {
+                hx: (centered ? 0 : dir.hx) + anchor.hx,
+                hy: (centered ? 0 : dir.hy) + anchor.hy,
+              }),
+              1,
+            ),
       );
     },
 

@@ -3,7 +3,7 @@ import { localFrameOf, setParamAtPlayhead } from '../../app/animationActions';
 import { startHandleDrag } from '../../app/transformActions';
 import { valueAt } from '../../core/animation/interpolate';
 import { canTrim } from '../../core/objects/definitions';
-import { handleCursor, type HandleDir } from '../../core/objects/geometry';
+import { handleCursor, rotate, type HandleDir } from '../../core/objects/geometry';
 import type { ComposedItem } from '../../engine/compose';
 import { PreviewEngine } from '../../engine/preview/PreviewEngine';
 import { getPreviewMedia } from '../../engine/preview/previewMediaInstance';
@@ -50,6 +50,18 @@ function corners(item: ComposedItem): [number, number][] {
     [w, h],
     [-w, h],
   ].map(([x, y]) => [d.x + x * c - y * s, d.y + x * s + y * c]);
+}
+
+/** 座標（X・Y）の点の場所（シーン座標） */
+function anchorPoint(item: ComposedItem): [number, number] {
+  const d = item.draw;
+  const { hx, hy } = item.anchor ?? { hx: 0, hy: 0 };
+  const [x, y] = rotate(
+    (hx * d.width * Math.abs(d.scaleX)) / 2,
+    (hy * d.height * Math.abs(d.scaleY)) / 2,
+    d.rotation,
+  );
+  return [d.x + x, d.y + y];
 }
 
 function hitTest(items: ComposedItem[], x: number, y: number): ComposedItem | null {
@@ -177,8 +189,7 @@ export function PreviewPanel() {
       if (!item || !obj) return;
       playback.pause();
       const local = localFrameOf(obj, state.playhead);
-      const cx = item.draw.x;
-      const cy = item.draw.y;
+      const [cx, cy] = anchorPoint(item);
       if (handle.dataset.handle === 'rotate') {
         const startAngle = Math.atan2(sy - cy, sx - cx);
         const startRot = valueAt(obj.params.rotation, local, 0);
@@ -263,6 +274,7 @@ export function PreviewPanel() {
   const singleLocked =
     single !== undefined && lockedLayers.split(',').includes(String(single.layer));
   const trimming = trim && single?.objectId === trim.objectId ? single : undefined;
+  const anchorMark = single?.anchor ? toScreen(...anchorPoint(single)) : undefined;
   const singleCorners = single ? corners(single).map(([x, y]) => toScreen(x, y)) : [];
 
   // ほかの操作（選択の変更・再生・削除など）を始めたら、トリミングを終える
@@ -428,6 +440,15 @@ export function PreviewPanel() {
                       cy={rotateKnob(single, singleCorners)[1]}
                       r={6}
                     />
+                    {anchorMark && (
+                      <circle
+                        className="anchor-mark"
+                        data-testid="anchor-mark"
+                        cx={anchorMark[0]}
+                        cy={anchorMark[1]}
+                        r={3.5}
+                      />
+                    )}
                   </g>
                 )}
               </svg>

@@ -258,6 +258,34 @@ export function SelectField({
   );
 }
 
+/** 3 × 3 のボタンで場所を選ぶ */
+export function GridField({ def, value, onChange, disabled }: FieldProps<SelectParamDef, string>) {
+  const id = useId();
+  const middle = def.options[4].value;
+  const current = def.options.some((o) => o.value === value) ? value : middle;
+  return (
+    <div className="field">
+      <span id={id} className="field-label">
+        {t(def.label)}
+      </span>
+      <div className="anchor-grid" role="radiogroup" aria-labelledby={id}>
+        {def.options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === current}
+            aria-label={t(o.label)}
+            title={t(o.label)}
+            disabled={disabled}
+            onClick={() => onChange(o.value)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SceneField({
   def,
   value,

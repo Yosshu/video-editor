@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anchorDir,
   anchorShift,
+  centerFromAnchor,
   handleCursor,
   isTrimmed,
   panTrim,
@@ -79,5 +81,25 @@ describe('トリミング', () => {
     expect(t.top).toBe(0);
     // 素材の端より先には動かない
     expect(panTrim({ ...none, left: 0.2, right: 0.3 }, 9, 0).left).toBeCloseTo(0);
+  });
+});
+
+describe('テキストの座標の点', () => {
+  it('揃えの値から場所を求め、選んでいなければ中央にする', () => {
+    expect(anchorDir('topLeft')).toEqual({ hx: -1, hy: -1 });
+    expect(anchorDir('right')).toEqual({ hx: 1, hy: 0 });
+    expect(anchorDir('bottom')).toEqual({ hx: 0, hy: 1 });
+    expect(anchorDir('')).toEqual({ hx: 0, hy: 0 });
+  });
+
+  it('座標の点を軸に回した、枠の中心を求める', () => {
+    const topLeft = anchorDir('topLeft');
+    const at = (x: number, y: number, z: number) =>
+      centerFromAnchor(topLeft, 200, 100, { x, y, z }).map((v) => Math.round(v) || 0);
+    expect(at(0, 0, 0)).toEqual([100, 50, 0]);
+    expect(at(0, 0, 90)).toEqual([-50, 100, 0]);
+    // 描画の行列と同じ向き（Y 軸に 90° で、右側が手前（z が負）になる）
+    expect(at(0, 90, 0)).toEqual([0, 50, -100]);
+    expect(at(90, 0, 0)).toEqual([100, 0, 50]);
   });
 });

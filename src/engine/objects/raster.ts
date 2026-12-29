@@ -1,3 +1,4 @@
+import { anchorDir } from '../../core/objects/geometry';
 import type { ResolvedParams } from '../../core/evaluate/evaluate';
 import type { Particle } from '../../core/particles/particles';
 import { parseColor } from '../render/gl';
@@ -8,6 +9,12 @@ export interface Raster {
   /** シーン座標での大きさ */
   width: number;
   height: number;
+}
+
+/** contentWidth・contentHeight は、文字（枠があれば枠）の大きさ。縁取りや影の余白を含まない */
+export interface TextRaster extends Raster {
+  contentWidth: number;
+  contentHeight: number;
 }
 
 const GENERIC_FAMILIES = new Set([
@@ -46,7 +53,7 @@ export function rasterizeText(
   scale: number,
   /** 先頭から何文字まで表示するか（1 文字ずつ表示。配置は全文で決める） */
   visibleChars = Infinity,
-): Raster {
+): TextRaster {
   const lines = String(p.text).split(/\r?\n/);
   const size = Number(p.size) * scale;
   const lineHeight = size * (Number(p.lineHeight) / 100);
@@ -84,7 +91,9 @@ export function rasterizeText(
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
 
-  const align = String(p.align);
+  // 行の寄せ方。揃えを選んでいない編集ファイルでは、align の値を使う
+  const { hx } = anchorDir(p.anchor);
+  const align = p.anchor ? (hx < 0 ? 'left' : hx > 0 ? 'right' : 'center') : String(p.align);
   const xFor = (w: number) => {
     if (align === 'left') return pad;
     if (align === 'right') return pad + blockWidth - w;
@@ -176,7 +185,14 @@ export function rasterizeText(
     drawRules(line, x, y, 0);
   });
 
-  return { canvas, width: canvas.width / scale, height: canvas.height / scale };
+  const edge = hasBox ? (boxPadding + boxLine) * 2 : 0;
+  return {
+    canvas,
+    width: canvas.width / scale,
+    height: canvas.height / scale,
+    contentWidth: (blockWidth + edge) / scale,
+    contentHeight: (blockHeight + edge) / scale,
+  };
 }
 
 function polygonPoints(
@@ -416,9 +432,9 @@ export function rasterizeParticles(
 export class RasterCache {
   private entries = new Map<string, { key: string; raster: Raster }>();
 
-  get(objectId: string, key: string, create: () => Raster): Raster {
+  get<T extends Raster>(objectId: string, key: string, create: () => T): T {
     const hit = this.entries.get(objectId);
-    if (hit && hit.key === key) return hit.raster;
+    if (hit && hit.key === key) return hit.raster as T;
     const raster = create();
     this.entries.set(objectId, { key, raster });
     return raster;

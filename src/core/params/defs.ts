@@ -50,6 +50,8 @@ export interface SelectParamDef extends ParamDefBase {
   kind: 'select';
   default: string;
   options: { value: string; label: string }[];
+  /** grid なら、3 × 3 のボタンで選ぶ（選択肢は左上から順。どれでもない値は中央として見せる） */
+  layout?: 'grid';
 }
 
 /** 同じプロジェクト内のシーンを選ぶ（値はシーン ID） */

@@ -628,6 +628,19 @@ const PARTICLE_PARAMS: ParamDef[] = [
 /** パーティクルの描画結果を使い回すかの判断に使う */
 export const PARTICLE_PARAM_IDS = PARTICLE_PARAMS.map((d) => d.id);
 
+/** テキストの揃え。選んだ場所が、座標（x・y）の点になる */
+const ANCHOR_OPTIONS = [
+  { value: 'topLeft', label: '左上' },
+  { value: 'top', label: '上' },
+  { value: 'topRight', label: '右上' },
+  { value: 'left', label: '左' },
+  { value: 'center', label: '中央' },
+  { value: 'right', label: '右' },
+  { value: 'bottomLeft', label: '左下' },
+  { value: 'bottom', label: '下' },
+  { value: 'bottomRight', label: '右下' },
+];
+
 const hasTextBox = (v: Record<string, unknown>) => v.boxFill === true || Number(v.boxLineWidth) > 0;
 
 /** テキストを囲む四角（塗りつぶしと枠線）。大きさは文字の量に合わせて変わる */
@@ -809,6 +822,16 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
         group: 'テキスト',
       },
       {
+        id: 'anchor',
+        label: '揃え（座標の点）',
+        kind: 'select',
+        layout: 'grid',
+        default: '',
+        options: ANCHOR_OPTIONS,
+        group: 'テキスト',
+      },
+      // anchor を選ぶ前の行の寄せ方。anchor がない編集ファイルを、同じ見た目で開くために残す
+      {
         id: 'align',
         label: '揃え',
         kind: 'select',
@@ -819,6 +842,7 @@ export const OBJECT_TYPES: Record<ObjectType, ObjectTypeDef> = {
           { value: 'right', label: '右' },
         ],
         group: 'テキスト',
+        visibleIf: () => false,
       },
       {
         id: 'lineHeight',

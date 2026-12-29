@@ -1,3 +1,4 @@
+import type { HandleDir } from '../../core/objects/geometry';
 import type { ResolvedEffect } from '../../core/evaluate/evaluate';
 import { SIMPLE_BLEND_MODES, type BlendMode } from '../../core/objects/definitions';
 import { EFFECT_IMPLS, EffectRunner, WIPE_KINDS, type Surface } from '../effects/gpu';
@@ -56,6 +57,8 @@ export interface DrawItem {
   /** 0〜1 */
   opacity: number;
   blend: BlendMode;
+  /** テキスト：縁取りや影の余白を除いた大きさと、座標の点の場所（中心は同じ） */
+  frame?: { width: number; height: number; anchor: HandleDir };
   /** 素材のテクスチャ座標の変換（動画の回転メタデータなど）。省略時は等倍 */
   uvMatrix?: Mat3;
   /** トリミングする前の大きさとテクスチャ座標（width・height・uvMatrix はトリミングした後のもの） */

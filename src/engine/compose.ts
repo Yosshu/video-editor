@@ -7,7 +7,14 @@ import {
 import { fpsValue, framesToSeconds } from '../core/model/time';
 import type { Project, Scene } from '../core/model/types';
 import { PARTICLE_PARAM_IDS, type BlendMode } from '../core/objects/definitions';
-import { isTrimmed, rotate, trimOf } from '../core/objects/geometry';
+import {
+  anchorDir,
+  centerFromAnchor,
+  isTrimmed,
+  rotate,
+  trimOf,
+  type HandleDir,
+} from '../core/objects/geometry';
 import { simulateParticles } from '../core/particles/particles';
 import { sceneDuration } from '../core/timeline/ops';
 import { DEFAULT_FOCAL, mat3Multiply, type Mat3 } from './render/gl';
@@ -53,7 +60,10 @@ export interface MediaProvider {
 export interface ComposedItem {
   objectId: string;
   layer: number;
+  /** 操作用の枠（テキストは、縁取りや影の余白を除いた大きさ） */
   draw: DrawItem;
+  /** 座標の点の場所（テキストだけ） */
+  anchor?: HandleDir;
   /** トリミング中だけ：切る前の全体（draw は切った後の範囲） */
   full?: DrawItem;
 }
@@ -277,6 +287,7 @@ export class Compositor {
           p.boxPadding,
           p.boxRadius,
           p.align,
+          p.anchor,
           p.lineHeight,
           p.letterSpacing,
           p.outlineWidth,
@@ -291,8 +302,19 @@ export class Compositor {
         ]);
         ctx.rasterIds.add(id);
         const raster = this.rasters.get(id, key, () => rasterizeText(p, rs, visible));
+        const anchor = anchorDir(p.anchor);
+        const [dx, dy, dz] = centerFromAnchor(
+          anchor,
+          raster.contentWidth * Math.abs(base.scaleX),
+          raster.contentHeight * Math.abs(base.scaleY),
+          { x: base.rotX, y: base.rotY, z: base.rotation },
+        );
         return {
           ...base,
+          x: base.x + dx,
+          y: base.y + dy,
+          z: base.z + dz,
+          frame: { width: raster.contentWidth, height: raster.contentHeight, anchor },
           source: raster.canvas,
           version: raster,
           mipmap: true,
@@ -520,7 +542,8 @@ export class Compositor {
       const composed: ComposedItem = {
         objectId: item.object.id,
         layer,
-        draw,
+        draw: draw.frame ? { ...draw, width: draw.frame.width, height: draw.frame.height } : draw,
+        ...(draw.frame ? { anchor: draw.frame.anchor } : {}),
         ...(full ? { full } : {}),
       };
       if (p.clipUpper === true) {

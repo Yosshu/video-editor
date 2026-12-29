@@ -63,6 +63,7 @@ import {
   FontField,
   NumberField,
   SceneField,
+  GridField,
   SelectField,
   TextField,
 } from './fields';
@@ -424,6 +425,8 @@ function ParamField({
     case 'font':
       return <FontField def={def} value={String(value)} onChange={change} disabled={disabled} />;
     case 'select':
+      if (def.layout === 'grid')
+        return <GridField def={def} value={String(value)} onChange={change} disabled={disabled} />;
       return <SelectField def={def} value={String(value)} onChange={change} disabled={disabled} />;
     case 'boolean':
       return <BoolField def={def} value={value === true} onChange={change} disabled={disabled} />;

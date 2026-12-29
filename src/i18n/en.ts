@@ -975,4 +975,9 @@ export const EN: Record<string, string> = {
   枠線の色: 'Border color',
   余白: 'Padding',
   枠の角の丸み: 'Corner radius',
+  '揃え（座標の点）': 'Alignment (position point)',
+  左上: 'Top left',
+  右上: 'Top right',
+  左下: 'Bottom left',
+  右下: 'Bottom right',
 };

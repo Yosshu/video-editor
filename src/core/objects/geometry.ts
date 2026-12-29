@@ -77,6 +77,30 @@ export interface HandleDir {
   hy: -1 | 0 | 1;
 }
 
+/** テキストの揃えの値から、座標の点の場所を求める（選んでいなければ中央） */
+export function anchorDir(anchor: unknown): HandleDir {
+  const a = String(anchor ?? '').toLowerCase();
+  return {
+    hx: a.endsWith('left') ? -1 : a.endsWith('right') ? 1 : 0,
+    hy: a.startsWith('top') ? -1 : a.startsWith('bottom') ? 1 : 0,
+  };
+}
+
+/** 座標の点から見た、枠の中心の位置（width・height は拡大率をかけた後の大きさ） */
+export function centerFromAnchor(
+  { hx, hy }: HandleDir,
+  width: number,
+  height: number,
+  rotation: { x: number; y: number; z: number },
+): [number, number, number] {
+  const x = (-hx * width) / 2;
+  // 描画と同じ順（X → Y → Z 軸）に回す
+  const [y, z] = rotate((-hy * height) / 2, 0, rotation.x);
+  const [zy, xy] = rotate(z, x, rotation.y);
+  const [rx, ry] = rotate(xy, y, rotation.z);
+  return [rx, ry, zy];
+}
+
 /** 表示しているオブジェクトの枠（拡大率をかけた後の大きさ） */
 export interface Box {
   width: number;
@@ -114,11 +138,14 @@ export function resizeFactors(
   return { fx: hx === 0 ? 1 : f, fy: hy === 0 ? 1 : f };
 }
 
-/** 枠の大きさを from から to に変えても、つまみの反対側が動かないようにするための中心の移動量 */
+/**
+ * 枠の大きさを from から to に変えても、つまみの反対側が動かないようにするための中心の移動量。
+ * 向きに座標の点の場所を足すと、中心ではなく座標の点の移動量になる
+ */
 export function anchorShift(
   from: Box,
   to: Pick<Box, 'width' | 'height'>,
-  { hx, hy }: HandleDir,
+  { hx, hy }: { hx: number; hy: number },
 ): [number, number] {
   return rotate(
     (hx * (to.width - from.width)) / 2,

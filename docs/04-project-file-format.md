@@ -172,7 +172,7 @@
   - 動画・音声：`offset`（素材の再生開始位置、秒）、`speed`（%、1〜10000。400 を超えると音は出さない）、`loop`、`keepPitch`（速度を変えても音程を保つ）、`volume`（%）、`pan`（-100〜100）
     - 設定パネルで `speed` を変えると、素材の同じ範囲を再生するようにオブジェクトの長さも変わる（200% で半分の長さ）。遅くして伸びるときは、同じレイヤーの次のオブジェクトの手前までにする（同じレイヤーの同じ時刻に置けるオブジェクトは 1 つだけのため）。`loop` が有効なときは長さを変えない。シーンオブジェクトと、ループ再生を切ったアニメーション画像も同じ
   - 画像：アニメーション画像のとき `speed`（%）、`loop` を使う
-  - テキスト：`text` `font` `size` `color` `bold` `italic` `underline`（下線）`strikethrough`（取り消し線）`align` `lineHeight` `letterSpacing` `outlineWidth` `outlineColor` `shadow` `typeSpeed`（1 文字ずつ表示）、テキストの枠：`boxFill`（塗りつぶすか）`boxColor` `boxOpacity`（%）`boxLineWidth`（枠線の太さ。0 でなし）`boxLineColor` `boxPadding`（文字と枠の間）`boxRadius` など。枠の大きさは全文の大きさで決まり（1 文字ずつ表示している間も変わらない）、影は文字だけに付く
+  - テキスト：`text` `font` `size` `color` `bold` `italic` `underline`（下線）`strikethrough`（取り消し線）`anchor`（揃え。`topLeft` `top` `topRight` `left` `center` `right` `bottomLeft` `bottom` `bottomRight`）`align`（`anchor` がないときの行の寄せ方） `lineHeight` `letterSpacing` `outlineWidth` `outlineColor` `shadow` `typeSpeed`（1 文字ずつ表示）、テキストの枠：`boxFill`（塗りつぶすか）`boxColor` `boxOpacity`（%）`boxLineWidth`（枠線の太さ。0 でなし）`boxLineColor` `boxPadding`（文字と枠の間）`boxRadius` など。枠の大きさは全文の大きさで決まり（1 文字ずつ表示している間も変わらない）、影は文字だけに付く
   - 動画・画像のトリミング：`trimLeft` `trimTop` `trimRight` `trimBottom`（素材の幅・高さに対する %、0〜99。必ず 1% は残す）。素材そのものの向きの四辺で、エフェクトより先に切る。`x` `y` は残った部分の中心を表す。キーフレームは付けられない
   - 図形：`shape` `width` `height` `color` `strokeWidth` `cornerRadius` `starInner`
   - パーティクル：`rate`（個/秒）`life`（秒）`prewarm` `direction`（度、0 が上）`spread` `speed`（px/秒）`speedRandom` `gravity` `emitterWidth` `emitterHeight` `seed` `shape`（`circle` `glow` `square` `star`）`particleSize` `sizeRandom` `sizeEnd` `color` `color2` `fadeAway` `spin`
@@ -249,6 +249,13 @@
 - `+ - * /` の計算ができる（掛け算・割り算が先）。打っている間は元の値のままにし、Enter を押すか欄を離れたときに計算して、答えの数字だけを残す。かっこや関数が要る計算は「式」で行う。
 - 答えは途中では丸めず、最後に欄の細かさへ四捨五入し、範囲を超えたら範囲内に収める。
 - 0 での割り算や書きかけなど、答えの出ないものは元の値に戻す。
+
+### 4.11 テキストの揃えと座標の点
+
+- `anchor` で選んだ場所（文字の左上など。テキストの枠があれば枠の角）が、座標 `x` `y` の点になる。行の寄せ方も、選んだ左・中央・右に合わせる。揃えを変えても `x` `y` は変えず、テキストのほうが動く。
+- 回転と拡大・縮小は、座標の点を中心に行う（プレビューのつまみで大きさを変えるときは、4.7 のとおり反対側を固定し、その分だけ `x` `y` をずらす）。
+- 座標の点と選択の枠は、縁取りや影の余白を含まない大きさで決める。
+- `anchor` がない編集ファイルは、今までどおり中心を座標の点とし、行は `align` で寄せる。
 
 ## 5. バージョン管理と移行
 

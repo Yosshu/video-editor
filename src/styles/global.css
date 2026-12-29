@@ -1639,6 +1639,40 @@ kbd {
   color: var(--accent);
 }
 
+/* テキストの座標の点 */
+.anchor-mark {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.anchor-grid {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 26px);
+  gap: 3px;
+}
+.anchor-grid button {
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.anchor-grid button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.anchor-grid button[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.anchor-grid button[aria-checked='true']::before {
+  background: #fff;
+}
+
 .rotate-arm {
   stroke: var(--accent);
   stroke-width: 1;
