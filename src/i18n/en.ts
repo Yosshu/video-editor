@@ -990,4 +990,9 @@ export const EN: Record<string, string> = {
   彩度と明るさ: 'Saturation and brightness',
   '彩度 {0}%、明るさ {1}%': 'Saturation {0}%, brightness {1}%',
   画面から色を拾う: 'Pick a color from the screen',
+  点滅: 'Blink',
+  '1 回の長さ': 'Cycle length',
+  変わり方: 'Transition',
+  パッと切り替え: 'Instant switch',
+  一番薄いときの濃さ: 'Minimum opacity',
 };

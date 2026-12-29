@@ -1,4 +1,5 @@
 import { hash01 } from '../../core/animation/ease';
+import { blinkLevel } from '../../core/effects/blink';
 import type { ResolvedParams } from '../../core/evaluate/evaluate';
 import type { Lut3D } from '../../core/lut/cube';
 import { assetRegistry } from '../media/registry';
@@ -57,6 +58,10 @@ vec3 unpremul(vec4 c) { return c.a > 0.0 ? c.rgb / c.a : vec3(0.0); }
 /** シェーダーの本体（PRELUDE の後に続く） */
 const SHADERS: Record<string, string> = {
   copy: `void main() { outColor = srcAt(vec2(0.0)); }`,
+
+  blink: `
+uniform float uLevel;
+void main() { outColor = srcAt(vec2(0.0)) * uLevel; }`,
 
   colorAdjust: `
 uniform float uBrightness; uniform float uContrast; uniform float uHue; uniform float uSaturation; uniform float uGamma;
@@ -971,6 +976,11 @@ export const EFFECT_IMPLS: Record<string, EffectApply> = {
     same(r, input, 'radialBlur', {
       uCenter: [n(p.x) * res, n(p.y) * res],
       uStrength: Math.min(1, Math.max(0, n(p.strength) / 100)),
+    }),
+
+  blink: (r, input, p) =>
+    same(r, input, 'blink', {
+      uLevel: blinkLevel(n(p._time), n(p.period), p.mode !== 'switch', n(p.min) / 100),
     }),
 
   noise: (r, input, p, res) =>

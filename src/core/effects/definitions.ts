@@ -744,6 +744,36 @@ const MORE_VIDEO_EFFECTS: EffectDef[] = [
     ],
   },
   {
+    type: 'blink',
+    label: '点滅',
+    category: '加工',
+    params: [
+      {
+        id: 'period',
+        label: '1 回の長さ',
+        kind: 'number',
+        default: 1,
+        min: 0.1,
+        max: 600,
+        sliderMax: 5,
+        step: 0.01,
+        unit: '秒',
+        // 途中で変えると点滅の位置が飛んでしまうので、キーフレームは付けられない
+      },
+      {
+        id: 'mode',
+        label: '変わり方',
+        kind: 'select',
+        default: 'smooth',
+        options: [
+          { value: 'smooth', label: 'なめらか' },
+          { value: 'switch', label: 'パッと切り替え' },
+        ],
+      },
+      numberParam('min', '一番薄いときの濃さ', 0, { min: 0, max: 100, step: 0.1, unit: '%' }),
+    ],
+  },
+  {
     type: 'noise',
     label: 'ノイズ',
     category: '加工',

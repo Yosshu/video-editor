@@ -37,6 +37,34 @@ test('エフェクトを追加・無効化・削除できる', async ({ page }) 
   await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(BLUE);
 });
 
+test('点滅：なめらかに消えて現れ、切り替えや薄さも選べる', async ({ page }) => {
+  await addAt(page, '図形を追加', 1);
+  await page.getByLabel('エフェクトを追加').selectOption('blink');
+  const expectAt = async (frame: number, color: [number, number, number]) => {
+    await seekRuler(page, frame * 4 + 1);
+    await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(color);
+  };
+  // 1 秒で 1 回：先頭と 1 秒後は見えて、0.5 秒で消える
+  await expectAt(0, BLUE);
+  await expectAt(15, BLACK);
+  await expectAt(30, BLUE);
+  await spin(page, '一番薄いときの濃さ').fill('50');
+  await spin(page, '一番薄いときの濃さ').press('Enter');
+  await expectAt(15, [40, 70, 128]);
+  // 切り替え：0.25 秒ではまだそのまま、0.5 秒から薄くなる
+  await page.getByLabel('変わり方').selectOption('switch');
+  await expectAt(8, BLUE);
+  await expectAt(20, [40, 70, 128]);
+});
+
+test('フィルタに付けた点滅は、上のレイヤー全体にかかる', async ({ page }) => {
+  await addAt(page, '図形を追加', 1);
+  await addAt(page, 'フィルタを追加（上のレイヤー全体にエフェクト）', 2);
+  await page.getByLabel('エフェクトを追加').selectOption('blink');
+  await seekRuler(page, 15 * 4 + 1);
+  await expect.poll(() => previewPixel(page, 0.5, 0.5)).toEqual(BLACK);
+});
+
 test('フィルタオブジェクトは上のレイヤー全体にかかる', async ({ page }) => {
   await addAt(page, '図形を追加', 1);
   await addAt(page, 'フィルタを追加（上のレイヤー全体にエフェクト）', 2);

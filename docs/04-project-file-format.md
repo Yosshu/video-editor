@@ -160,7 +160,7 @@
   - メディア：`video` `image` `audio` `text` `shape` `solid` `particles`（パーティクル）、`scene`（別のシーンを素材にする。`params.sceneRef` にシーン ID）、`framebuffer`（それまでに描いた画面を素材にする）、`audioWave`（`params.targetLayer` のレイヤーにある音声・動画の音の大きさを表示する）
   - 制御：`filter`（上のレイヤー全体にエフェクト）、`partialFilter`（範囲の中だけエフェクト）、`group`（グループ制御）、`timeControl`（時間制御）、`camera`（カメラ制御）。制御オブジェクトの `range` は作用する下のレイヤー数（0 で下のすべて）
 - `effects` はオブジェクトに上から順に適用するエフェクト。エフェクトのパラメータもキーフレームで変化させられる（形式はオブジェクトのパラメータと同じ）。知らない種類のエフェクトは描画せずにそのまま残す。`type` の種類：
-  - 映像：`colorAdjust`（色調補正）`monochrome`（単色化）`blur`（ぼかし）`edgeBlur`（境界ぼかし）`mosaic`（モザイク）`sharpen`（シャープ）`glow`（発光）`outline`（縁取り）`dropShadow`（ドロップシャドウ）`crop`（クリッピング）`mask`（図形マスク）`chromaKey` `colorKey` `lumaKey`（キー抜き）、`mirror`（ミラー）`vibrate`（振動）`wave`（波打ち）`polar`（極座標変換）`displace`（ゆがみ：膨らみ・へこみ・渦巻き）`tile`（画像ループ）`light`（ライト）`directionalBlur`（方向ブラー）`radialBlur`（放射ブラー）`noise`（ノイズ）`chromaticShift`（色ずれ）`diagonalClip`（斜めクリッピング）
+  - 映像：`colorAdjust`（色調補正）`monochrome`（単色化）`blur`（ぼかし）`edgeBlur`（境界ぼかし）`mosaic`（モザイク）`sharpen`（シャープ）`glow`（発光）`outline`（縁取り）`dropShadow`（ドロップシャドウ）`crop`（クリッピング）`mask`（図形マスク）`chromaKey` `colorKey` `lumaKey`（キー抜き）、`mirror`（ミラー）`vibrate`（振動）`wave`（波打ち）`polar`（極座標変換）`displace`（ゆがみ：膨らみ・へこみ・渦巻き）`tile`（画像ループ）`light`（ライト）`directionalBlur`（方向ブラー）`radialBlur`（放射ブラー）`blink`（点滅）`noise`（ノイズ）`chromaticShift`（色ずれ）`diagonalClip`（斜めクリッピング）
   - 映像（Phase 8）：`lut`（LUT による色の変換。`params.lut` に LUT 素材の ID）、`customShader`（ユーザー定義シェーダー。`params.code` に GLSL、`param1`〜`param4`）
   - 音声：`equalizer`（イコライザー）`compressor`（コンプレッサー）`delay`（ディレイ・エコー）`reverb`（リバーブ）。音声・動画・シーンオブジェクトにかけられる
 - パラメータはオブジェクトの種類ごとに定義されている（`src/core/objects/definitions.ts`）。省略したパラメータは既定値とみなす（ファイルを小さく保ち、既定値の変更にも追従しやすくする）。
