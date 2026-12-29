@@ -83,6 +83,7 @@ test('右クリックで、追加・削除・全削除ができる', async ({ pa
   await expect(keys(page)).toHaveCount(2);
 
   await keys(page).nth(0).click({ button: 'right' });
+  page.once('dialog', (d) => void d.accept());
   await page.getByRole('menuitem', { name: /をすべて削除/ }).click();
   await expect(page.getByTestId('key-lanes')).toHaveCount(0);
   await expect(spin(page, 'X')).toHaveValue('150');
@@ -192,6 +193,16 @@ test('「ここで動きを止める」は先だけを消し、「すべて削�
   await expect(spin(page, 'X')).toHaveValue('150');
   await seekFrame(page, 15);
   await expect(spin(page, 'X')).toHaveValue('150');
+  // 確認でキャンセルすれば、何も消えない
+  let message = '';
+  page.once('dialog', (d) => {
+    message = d.message();
+    void d.dismiss();
+  });
+  await page.getByRole('button', { name: 'すべて削除', exact: true }).click();
+  expect(message).toContain('キーフレーム 3 個をすべて削除しますか？');
+  await expect(keys(page)).toHaveCount(3);
+  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'すべて削除', exact: true }).click();
   await expect(keys(page)).toHaveCount(0);
 });

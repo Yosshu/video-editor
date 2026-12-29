@@ -963,4 +963,6 @@ export const EN: Record<string, string> = {
   'Shift + クリック（キーフレーム）': 'Shift + click (keyframe)',
   '複数のキーフレームを選ぶ（ドラッグでまとめて移動、Delete でまとめて削除）':
     'Select several keyframes (drag to move them, Delete to remove them)',
+  'キーフレーム {0} 個をすべて削除しますか？\n付けた動きはなくなり、今の値に固定されます。':
+    'Delete all {0} keyframes?\nThe motion will be lost and the current value will be kept.',
 };

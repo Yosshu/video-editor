@@ -222,10 +222,26 @@ export function stopKeys(objectId: string, targets: KeyTarget[], at: number): vo
   editAnimated(objectId, t('ここで動きを止める'), targets, (v) => stopKeysAt(v, at));
 }
 
-/** キーフレームをすべて消して、再生位置の値に固定する */
+/** キーフレームをすべて消して、再生位置の値に固定する。動きが失われるときは、先に確かめる */
 export function clearKeys(objectId: string, targets: KeyTarget[]): void {
   const obj = findObject(objectId);
   if (!obj) return;
+  const counts = targets.map(({ paramId, effectId }) => {
+    const owner = effectId ? obj.effects.find((e) => e.id === effectId) : obj;
+    const value = owner?.params[paramId];
+    return isAnimated(value) ? value.keys.length : 0;
+  });
+  // 1 つだけならまだ動いていないので、消しても失うものがない
+  if (
+    counts.some((n) => n > 1) &&
+    !window.confirm(
+      t(
+        'キーフレーム {0} 個をすべて削除しますか？\n付けた動きはなくなり、今の値に固定されます。',
+        counts.reduce((a, b) => a + b, 0),
+      ),
+    )
+  )
+    return;
   const at = localFrameOf(obj);
   editAnimated(objectId, t('キーフレームをすべて削除'), targets, (v) => clearAnimation(v, at, 0));
 }
