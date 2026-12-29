@@ -995,4 +995,6 @@ export const EN: Record<string, string> = {
   変わり方: 'Transition',
   パッと切り替え: 'Instant switch',
   一番薄いときの濃さ: 'Minimum opacity',
+  '時間目盛りをクリック・ドラッグ': 'Click or drag the time ruler',
+  再生位置を移動: 'Move the playhead',
 };

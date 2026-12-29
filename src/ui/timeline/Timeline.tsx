@@ -638,17 +638,16 @@ export function Timeline() {
         }
       }
     };
-    const up = (ev: PointerEvent) => {
+    const up = () => {
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.style.cursor = '';
       target.removeEventListener('pointercancel', up);
       setGhost(null);
       if (!dragged) {
-        // クリックだけなら選択を切り替え、再生位置も移動する
+        // クリックだけなら選択を切り替える（再生位置は時間目盛りでだけ動かす）
         if (multi && wasSelected) setSelection(getState().selection.filter((id) => id !== obj.id));
         else if (!multi) setSelection([obj.id]);
-        seek(locate(ev.clientX, ev.clientY).frame);
         return;
       }
       if (mode === 'move') moveObjects(movingIds, last.df, last.dl);
@@ -667,7 +666,7 @@ export function Timeline() {
       if (obj) startObjectDrag(e, obj);
       return;
     }
-    // 空いている場所：クリックで再生位置を移動、ドラッグで範囲選択
+    // 空いている場所：クリックで選択を外し、ドラッグで範囲選択
     const origin = locate(e.clientX, e.clientY);
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
     const base = additive ? getState().selection : [];
@@ -695,10 +694,7 @@ export function Timeline() {
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       setBand(null);
-      if (!dragged) {
-        if (!additive) setSelection([]);
-        seek(origin.frame);
-      }
+      if (!dragged && !additive) setSelection([]);
     };
     target.addEventListener('pointermove', move);
     target.addEventListener('pointerup', up);

@@ -206,3 +206,37 @@ test('「ここで動きを止める」は先だけを消し、「すべて削�
   await page.getByRole('button', { name: 'すべて削除', exact: true }).click();
   await expect(keys(page)).toHaveCount(0);
 });
+
+test('再生位置は時間目盛りでだけ動き、レイヤーのクリックでは動かない', async ({ page }) => {
+  await animateX(page);
+  await seekFrame(page, 15);
+  const x = () => page.locator('.tl-playhead').evaluate((el) => el.getBoundingClientRect().x);
+  const before = await x();
+  const tracks = (await page.getByTestId('timeline-tracks').boundingBox())!;
+
+  // キーフレームの行の空いている所：オブジェクトの選択はそのまま
+  const lane = (await page.locator('.tl-lane').first().boundingBox())!;
+  await page.mouse.click(lane.x + 300, lane.y + lane.height / 2);
+  await expect(page.getByTestId('key-lanes')).toBeVisible();
+  expect(await x()).toBe(before);
+
+  // レイヤーの空いている所：選択だけが外れる
+  const row = (await page.locator('.tl-layer-header[data-layer="2"]').boundingBox())!;
+  await page.mouse.click(tracks.x + 300, row.y + row.height / 2);
+  await expect(page.getByTestId('key-lanes')).toHaveCount(0);
+  expect(await x()).toBe(before);
+
+  // オブジェクト：選択だけされる
+  await timelineObjects(page)
+    .first()
+    .click({ position: { x: 200, y: 10 } });
+  await expect(page.getByTestId('key-lanes')).toBeVisible();
+  expect(await x()).toBe(before);
+
+  await seekFrame(page, 40);
+  await expect.poll(x).toBe(before + 100);
+
+  // キーフレームは、値を直せるようその時刻へ移る
+  await page.locator('.lane-key').first().click();
+  await expect.poll(x).toBe(before - 60);
+});

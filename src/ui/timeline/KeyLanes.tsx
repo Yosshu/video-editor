@@ -238,21 +238,10 @@ export function KeyLanes({
     window.addEventListener('pointercancel', cancel);
   };
 
-  /** キーフレームのない所：クリック・ドラッグで再生位置を動かす（選択は外さない） */
-  const startSeek = (e: React.PointerEvent<HTMLElement>) => {
+  /** キーフレームのない所：キーフレームの選択だけを外す（オブジェクトの選択は外さない） */
+  const onLanePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     e.stopPropagation();
-    if (e.button !== 0) return;
-    setPicked([]);
-    onSeek(frameAt(e.clientX));
-    const move = (ev: PointerEvent) => onSeek(frameAt(ev.clientX));
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    if (e.button === 0) setPicked([]);
   };
 
   const stopItems = (lane: KeyLane, at: number) => [
@@ -376,7 +365,7 @@ export function KeyLanes({
             className="tl-lane"
             style={{ height: LANE_H }}
             data-lane={lane.id}
-            onPointerDown={startSeek}
+            onPointerDown={onLanePointerDown}
             onContextMenu={(e) => laneMenu(e, lane)}
           >
             <span
